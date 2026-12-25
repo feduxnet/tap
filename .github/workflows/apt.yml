@@ -2,7 +2,7 @@ name: apt
 
 # Writes the apt repository of the planner apps to the branch "apt", signed.
 #
-# The packages come from the releases of feduxorg/apps-releases: for each
+# The packages come from the releases of feduxnet/apps-releases: for each
 # planner those of its three newest versions. The list of packages is signed
 # with the key in the secret APT_GPG_PRIVATE_KEY, and the public half lies on
 # the branch as key.asc. Without the secret the workflow fails and the branch
@@ -50,7 +50,7 @@ jobs:
           if ls "$RUNNER_TEMP/apt/pool/"*.deb > /dev/null 2>&1; then
             echo "any=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::feduxorg/apps-releases holds no package yet: the branch is left as it is."
+            echo "::warning::feduxnet/apps-releases holds no package yet: the branch is left as it is."
             echo "any=false" >> "$GITHUB_OUTPUT"
           fi
       # The key lives in a folder of its own and is gone before anything is pushed.

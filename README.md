@@ -1,4 +1,4 @@
-# feduxorg/tap
+# feduxnet/tap
 
 What a family installs of the planner apps, the holiday planner and the meal planner, comes from here:
 
@@ -6,13 +6,13 @@ What a family installs of the planner apps, the holiday planner and the meal pla
 | --- | --- |
 | Homebrew formulas and casks | `Formula/` and `Casks/` on the branch `main`. **None yet.** |
 | The apt repository | The branch `apt`, written and signed by the workflow [`apt`](.github/workflows/apt.yml). **Not there yet:** it is written when the first packages are released. |
-| The files themselves | The releases of [`feduxorg/apps-releases`](https://github.com/feduxorg/apps-releases/releases) |
+| The files themselves | The releases of [`feduxnet/apps-releases`](https://github.com/feduxnet/apps-releases/releases) |
 
 ## apt
 
 **Not yet tried against GitHub.** The scripts are tried by `scripts/test.sh`, which lets `apt` read a signed repository from a folder. Not tried: the workflow on GitHub, and `apt` fetching from GitHub.
 
-The workflow `apt` takes the Debian packages of each planner's three newest versions from the releases of `feduxorg/apps-releases`, so that `apt` can go one version back. A package goes in only if its release's `SHA256SUMS` names it and the checksum fits. The workflow signs the list of packages and writes everything over the branch `apt` as one commit.
+The workflow `apt` takes the Debian packages of each planner's three newest versions from the releases of `feduxnet/apps-releases`, so that `apt` can go one version back. A package goes in only if its release's `SHA256SUMS` names it and the checksum fits. The workflow signs the list of packages and writes everything over the branch `apt` as one commit.
 
 It runs when it is started by hand (Actions → apt → Run workflow), or when a release sends it the event `release` (`repository_dispatch`). No release workflow sends that event yet.
 
@@ -20,9 +20,9 @@ On Debian or Ubuntu, once the branch is there:
 
 ```sh
 sudo install -d -m 755 /etc/apt/keyrings
-curl -fsS https://raw.githubusercontent.com/feduxorg/tap/apt/key.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/planner-apps.gpg > /dev/null
+curl -fsS https://raw.githubusercontent.com/feduxnet/tap/apt/key.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/planner-apps.gpg > /dev/null
 gpg --show-keys /etc/apt/keyrings/planner-apps.gpg
-echo 'deb [signed-by=/etc/apt/keyrings/planner-apps.gpg] https://raw.githubusercontent.com/feduxorg/tap/apt stable main' | sudo tee /etc/apt/sources.list.d/planner-apps.list
+echo 'deb [signed-by=/etc/apt/keyrings/planner-apps.gpg] https://raw.githubusercontent.com/feduxnet/tap/apt stable main' | sudo tee /etc/apt/sources.list.d/planner-apps.list
 sudo apt update
 ```
 
@@ -42,7 +42,7 @@ To replace the key:
 
 ```sh
 export GNUPGHOME=$(mktemp -d)
-gpg --batch --passphrase '' --quick-generate-key 'Planner apps apt (feduxorg/tap)' ed25519 sign never
+gpg --batch --passphrase '' --quick-generate-key 'Planner apps apt (feduxnet/tap)' ed25519 sign never
 gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }'
 gpg --armor --export-secret-keys
 ```

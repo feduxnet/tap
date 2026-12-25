@@ -34,7 +34,7 @@ sums() { # sums COMMAND: the lines of one kind of checksum for the Release file
   done)
 }
 {
-  echo "Origin: feduxorg/tap"
+  echo "Origin: feduxnet/tap"
   echo "Label: Planner apps"
   echo "Suite: stable"
   echo "Codename: stable"

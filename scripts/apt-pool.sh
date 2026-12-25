@@ -4,7 +4,7 @@
 #
 #   GH_TOKEN=... apt-pool.sh DIR [REPOSITORY]
 #
-# It reads the releases of REPOSITORY (feduxorg/apps-releases) and writes the
+# It reads the releases of REPOSITORY (feduxnet/apps-releases) and writes the
 # packages to DIR/pool. A package goes in only if the SHA256SUMS file of its
 # release names it and the checksum fits. Which release a package belongs to
 # is read from the package's name, not from the release's tag.
@@ -15,7 +15,7 @@ set -euo pipefail
 
 if [ $# -lt 1 ]; then echo "usage: apt-pool.sh DIR [REPOSITORY]" >&2; exit 2; fi
 dir=$1
-repo=${2:-feduxorg/apps-releases}
+repo=${2:-feduxnet/apps-releases}
 packages="holiday-planner meal-planner"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
