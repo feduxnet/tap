@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Tries the two scripts of the apt repository without GitHub: makes small
+# packages, picks them as apt-pool.sh does, signs with a key made for the
+# test, and lets apt read the result from a folder.
+#
+#   scripts/test.sh
+#
+# Needs dpkg-deb, dpkg-scanpackages, gpg and apt-get. Changes nothing outside
+# a temporary folder.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+failed=0
+check() { if "$@" > /dev/null 2>&1; then echo "ok: $name"; else echo "FAILED: $name"; failed=1; fi; }
+
+# Releases: four versions of one planner, one of the other, and one package
+# the checksums do not name.
+deb() { # deb TAG PACKAGE VERSION ARCH
+  mkdir -p "$t/build/DEBIAN" "$t/files/$1"
+  printf 'Package: %s\nVersion: %s\nArchitecture: %s\nMaintainer: test <test@example.org>\nDescription: test\n' "$2" "$3" "$4" > "$t/build/DEBIAN/control"
+  dpkg-deb --build --root-owner-group "$t/build" "$t/files/$1/$2_$3_$4.deb" > /dev/null
+  printf '%s\t%s\n' "$1" "$2_$3_$4.deb" >> "$t/assets"
+}
+for v in 0.1.0 0.2.0 0.9.0 0.10.0; do
+  for arch in amd64 arm64; do deb "holiday-planner-v$v" holiday-planner "$v" "$arch"; done
+done
+deb meal-planner-v1.0.0 meal-planner 1.0.0 amd64
+for d in "$t/files"/*/; do (cd "$d" && sha256sum ./*.deb | sed 's|\./||' > SHA256SUMS && printf '%s\tSHA256SUMS\n' "$(basename "$d")" >> "$t/assets"); done
+
+APT_POOL_ASSETS="$t/assets" APT_POOL_FILES="$t/files" bash "$here/apt-pool.sh" "$t/apt" > /dev/null
+name="the three newest versions of each planner are picked, sorted as versions"
+check test "$(cd "$t/apt/pool" && ls | tr '\n' ' ')" = "holiday-planner_0.10.0_amd64.deb holiday-planner_0.10.0_arm64.deb holiday-planner_0.2.0_amd64.deb holiday-planner_0.2.0_arm64.deb holiday-planner_0.9.0_amd64.deb holiday-planner_0.9.0_arm64.deb meal-planner_1.0.0_amd64.deb "
+
+echo changed >> "$t/files/meal-planner-v1.0.0/meal-planner_1.0.0_amd64.deb"
+name="a package that does not fit its release's checksums stops everything"
+check bash -c "! APT_POOL_ASSETS='$t/assets' APT_POOL_FILES='$t/files' bash '$here/apt-pool.sh' '$t/other'"
+
+name="without a key nothing is written"
+check bash -c "! bash '$here/apt-repo.sh' '$t/apt' && [ ! -e '$t/apt/dists' ]"
+
+export GNUPGHOME="$t/gnupg"
+mkdir -m 700 "$GNUPGHOME"
+gpg --batch --quiet --passphrase '' --quick-generate-key 'test apt <apt@example.org>' ed25519 sign never
+key=$(gpg --batch --quiet --list-secret-keys --with-colons | awk -F: '$1 == "fpr" && !seen++ { print $10 }')
+APT_KEY=$key bash "$here/apt-repo.sh" "$t/apt"
+
+name="the list is signed, and the signature fits"
+check gpg --batch --verify "$t/apt/dists/stable/Release.gpg" "$t/apt/dists/stable/Release"
+name="the public key lies beside it"
+check grep -q 'BEGIN PGP PUBLIC KEY BLOCK' "$t/apt/key.asc"
+
+# apt reads the repository with the public key alone, as a family's machine would.
+gpg --batch --dearmor < "$t/apt/key.asc" > "$t/key.gpg"
+mkdir -p "$t/root/etc/apt/sources.list.d" "$t/root/var/lib/apt/lists/partial" "$t/root/var/cache/apt/archives/partial" "$t/root/var/lib/dpkg"
+touch "$t/root/var/lib/dpkg/status"
+echo "deb [arch=amd64 signed-by=$t/key.gpg] file://$t/apt stable main" > "$t/root/etc/apt/sources.list.d/planner.list"
+apt() { apt-get -o Dir="$t/root" -o Dir::State::status="$t/root/var/lib/dpkg/status" -o APT::Sandbox::User=root -o Debug::NoLocking=1 "$@"; }
+name="apt takes the signed repository"
+check apt update -o APT::Update::Error-Mode=any
+name="apt sees the newest version of each planner"
+check bash -c "apt-cache -o Dir='$t/root' -o Dir::State::status='$t/root/var/lib/dpkg/status' policy holiday-planner | grep -q 'Candidate: 0.10.0'"
+
+echo tampered >> "$t/apt/dists/stable/main/binary-amd64/Packages"
+gzip -9 -n -k -f "$t/apt/dists/stable/main/binary-amd64/Packages"
+find "$t/root/var/lib/apt/lists" -type f -delete
+name="apt refuses a list that was changed after signing"
+check bash -c "! apt-get -o Dir='$t/root' -o Dir::State::status='$t/root/var/lib/dpkg/status' -o APT::Sandbox::User=root -o Debug::NoLocking=1 update -o APT::Update::Error-Mode=any"
+
+exit $failed

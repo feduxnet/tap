@@ -1,0 +1,86 @@
+name: apt
+
+# Writes the apt repository of the planner apps to the branch "apt", signed.
+#
+# The packages come from the releases of feduxorg/apps-releases: for each
+# planner those of its three newest versions. The list of packages is signed
+# with the key in the secret APT_GPG_PRIVATE_KEY, and the public half lies on
+# the branch as key.asc. Without the secret the workflow fails and the branch
+# stays as it was: this repository is public, and a list nobody signed is not
+# published. See README.md, "apt".
+#
+# Started by hand, or by a release: the release workflow of a planner sends
+# the event "release" (repository_dispatch) when its packages are published.
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [release]
+
+permissions:
+  contents: read
+
+# One at a time: two runs must not write the branch over each other.
+concurrency: apt
+
+jobs:
+  apt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      HAS_APT_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The signing key is there
+        run: |
+          if [ "$HAS_APT_KEY" != true ]; then
+            echo "::error::The secret APT_GPG_PRIVATE_KEY is not set. See README.md, \"The signing key\"."
+            exit 1
+          fi
+      - name: Fetch the packages
+        id: pool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/apt-pool.sh "$RUNNER_TEMP/apt"
+          if ls "$RUNNER_TEMP/apt/pool/"*.deb > /dev/null 2>&1; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::feduxorg/apps-releases holds no package yet: the branch is left as it is."
+            echo "any=false" >> "$GITHUB_OUTPUT"
+          fi
+      # The key lives in a folder of its own and is gone before anything is pushed.
+      - name: Sign the repository
+        if: steps.pool.outputs.any == 'true'
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$APT_GPG_PRIVATE_KEY" | gpg --batch --quiet --import
+          APT_KEY=$(gpg --batch --quiet --list-secret-keys --with-colons | awk -F: '$1 == "fpr" && !seen++ { print $10 }')
+          export APT_KEY
+          bash scripts/apt-repo.sh "$RUNNER_TEMP/apt"
+          # What was signed is what apt will check: read it back with the public key alone.
+          gpg --batch --quiet --verify "$RUNNER_TEMP/apt/dists/stable/Release.gpg" "$RUNNER_TEMP/apt/dists/stable/Release"
+          gpg --batch --quiet --verify "$RUNNER_TEMP/apt/dists/stable/InRelease"
+          echo "signed with $APT_KEY"
+          rm -rf "$GNUPGHOME"
+      # The branch "apt" is the repository as it is now and nothing else: one
+      # commit, written over each time, so that old packages do not pile up
+      # in the history.
+      - name: Publish the branch
+        if: steps.pool.outputs.any == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/apt"
+          printf 'The apt repository of the planner apps, written by the workflow "apt".\nSee README.md on the branch main, "apt".\n' > README.md
+          git init --quiet --initial-branch apt
+          git add --all
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message "The apt repository, $(date -u +%Y-%m-%d)"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apt
