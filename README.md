@@ -4,13 +4,13 @@ What a family installs of the planner apps, the holiday planner and the meal pla
 
 | What | Where |
 | --- | --- |
-| Homebrew formulas and casks | `Formula/` and `Casks/` on the branch `main`. **None yet:** they are written with the first release. |
-| The apt repository | The branch `apt`, signed. **Not there yet:** it is written with the first release. |
+| Homebrew formulas and casks | `Formula/` and `Casks/` on the branch `main`. |
+| The apt repository | The branch `apt`, signed. |
 | The files themselves | The releases of [`feduxnet/apps-releases`](https://github.com/feduxnet/apps-releases/releases) |
 
 The workflow [`publish`](.github/workflows/publish.yml) writes both. A planner's release workflow starts it with the event `release` (`repository_dispatch`) once its files are published. It can also be started by hand (Actions → publish → Run workflow), for instance after a run that failed: it always reads the releases as they are and can run again without harm.
 
-**Not yet tried against GitHub.** The scripts are tried by `scripts/test.sh`, which lets `apt` read a signed repository from a folder and looks at the formulas and casks of made-up releases. Not tried: the workflow on GitHub with a release, `apt` and `brew` fetching from GitHub, and a Mac.
+**What was tried:** the workflow ran for the releases `v0.1.2` of both planners, and `apt` read the signed list from GitHub and fetched a package. The scripts are tried by `scripts/test.sh`, with made-up releases. Not tried: installing with `brew`, and a Mac.
 
 ## Homebrew
 
@@ -28,7 +28,7 @@ The same with `holiday-planner`. The address in the first line is needed: withou
 
 The job `apt` takes the Debian packages of each planner's three newest versions from the releases of `feduxnet/apps-releases`, so that `apt` can go one version back. A package goes in only if its release's `SHA256SUMS` names it and the checksum fits. The job signs the list of packages and writes everything over the branch `apt` as one commit.
 
-On Debian or Ubuntu, once the branch is there:
+On Debian or Ubuntu:
 
 ```sh
 sudo install -d -m 755 /etc/apt/keyrings
@@ -36,7 +36,10 @@ curl -fsS https://raw.githubusercontent.com/feduxnet/tap/apt/key.asc | gpg --dea
 gpg --show-keys /etc/apt/keyrings/planner-apps.gpg
 echo 'deb [signed-by=/etc/apt/keyrings/planner-apps.gpg] https://raw.githubusercontent.com/feduxnet/tap/apt stable main' | sudo tee /etc/apt/sources.list.d/planner-apps.list
 sudo apt update
+sudo apt install meal-planner
 ```
+
+The same with `holiday-planner`. GitHub keeps these files for up to five minutes, so a new version can take that long to appear.
 
 Compare the fingerprint that `gpg --show-keys` prints with the one below before you go on: the key comes over the same way as the packages, so the fingerprint is what you trust.
 
