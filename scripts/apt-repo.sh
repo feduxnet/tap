@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes a signed apt repository of the Debian packages in a folder. Run by the
-# workflow "apt", which publishes the folder as the branch "apt".
+# workflow "publish", which publishes the folder as the branch "apt".
 #
 #   APT_KEY=FINGERPRINT apt-repo.sh DIR
 #

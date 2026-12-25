@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Tries the two scripts of the apt repository without GitHub: makes small
-# packages, picks them as apt-pool.sh does, signs with a key made for the
-# test, and lets apt read the result from a folder.
+# Tries the scripts without GitHub. For apt: makes small packages, picks them
+# as apt-pool.sh does, signs with a key made for the test, and lets apt read
+# the result from a folder. For Homebrew: writes formulas and casks of made-up
+# releases and looks at what they name.
 #
 #   scripts/test.sh
 #
-# Needs dpkg-deb, dpkg-scanpackages, gpg and apt-get. Changes nothing outside
-# a temporary folder.
+# Needs dpkg-deb, dpkg-scanpackages, gpg, apt-get, zip, unzip and
+# ruby. Changes nothing outside a temporary folder.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -67,5 +68,78 @@ gzip -9 -n -k -f "$t/apt/dists/stable/main/binary-amd64/Packages"
 find "$t/root/var/lib/apt/lists" -type f -delete
 name="apt refuses a list that was changed after signing"
 check bash -c "! apt-get -o Dir='$t/root' -o Dir::State::status='$t/root/var/lib/dpkg/status' -o APT::Sandbox::User=root -o Debug::NoLocking=1 update -o APT::Update::Error-Mode=any"
+
+# --- Homebrew -----------------------------------------------------------------
+b="$t/brew-files"
+: > "$t/brew-assets"
+release() { # release PLANNER VERSION [APP]: a release's files, with the app for the Mac if it is named
+  local tag="$1-v$2" target f
+  mkdir -p "$b/$tag"
+  for target in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do echo "$tag $target" > "$b/$tag/$1-$target"; done
+  if [ -n "${3:-}" ]; then
+    rm -rf "$t/app" && mkdir -p "$t/app/$3" && echo "$tag" > "$t/app/$3/x"
+    (cd "$t/app" && zip -qr "$b/$tag/$1-app-mac-arm64.zip" "$3")
+  fi
+  (cd "$b/$tag" && sha256sum "$1"-* > SHA256SUMS)
+  for f in "$b/$tag"/*; do printf '%s\t%s\n' "$tag" "$(basename "$f")" >> "$t/brew-assets"; done
+}
+brew_sh() { APT_POOL_ASSETS="$t/brew-assets" APT_POOL_FILES="$b" bash "$here/brew.sh" "$1"; }
+release holiday-planner 0.9.0 HolidayPlanner.app
+release holiday-planner 0.10.0 HolidayPlanner.app
+
+brew_sh "$t/tap" > /dev/null
+name="a planner without a release gets no formula and no cask"
+check bash -c "[ ! -e '$t/tap/Formula/meal-planner.rb' ] && [ ! -e '$t/tap/Casks/meal-planner-app.rb' ]"
+release meal-planner 1.0.0 Essensplaner.app
+brew_sh "$t/tap" > /dev/null
+
+for x in holiday-planner:0.10.0:HolidayPlanner.app:HolidayPlanner meal-planner:1.0.0:Essensplaner.app:MealPlanner; do
+  IFS=: read -r planner version app class <<< "$x"
+  formula="$t/tap/Formula/$planner.rb"; cask="$t/tap/Casks/$planner-app.rb"; tag="$planner-v$version"
+  url="https://github.com/feduxnet/apps-releases/releases/download/$tag"
+  name="$planner: formula and cask name the newest version"
+  check bash -c "grep -qxF '  version \"$version\"' '$formula' && grep -qxF '  version \"$version\"' '$cask' && grep -qxF 'class $class < Formula' '$formula'"
+  for target in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do
+    sum=$(sha256sum "$b/$tag/$planner-$target" | cut -d' ' -f1)
+    name="$planner: the formula names $target with its address and checksum"
+    check bash -c "grep -A1 -xF '      url \"$url/$planner-$target\"' '$formula' | grep -qxF '      sha256 \"$sum\"'"
+  done
+  name="$planner: the cask names the app, its address and its checksum"
+  sum=$(sha256sum "$b/$tag/$planner-app-mac-arm64.zip" | cut -d' ' -f1)
+  check bash -c "grep -qxF '  url \"$url/$planner-app-mac-arm64.zip\"' '$cask' && grep -qxF '  sha256 \"$sum\"' '$cask' && grep -qxF '  app \"$app\"' '$cask'"
+  name="$planner: formula and cask are Ruby"
+  check bash -c "ruby -c '$formula' && ruby -c '$cask'"
+done
+name="each planner's settings carry its own prefix"
+check bash -c "grep -q '^      HP_ADDR=:8443$' '$t/tap/Formula/holiday-planner.rb' && grep -q '^      MP_ADDR=:8444$' '$t/tap/Formula/meal-planner.rb' && ! grep -q 'HP_' '$t/tap/Formula/meal-planner.rb'"
+
+cp "$t/tap/Casks/meal-planner-app.rb" "$t/cask.before"
+release meal-planner 1.1.0
+brew_sh "$t/tap" > /dev/null
+name="a release without the app changes the formula and leaves the cask"
+check bash -c "grep -qxF '  version \"1.1.0\"' '$t/tap/Formula/meal-planner.rb' && cmp '$t/cask.before' '$t/tap/Casks/meal-planner-app.rb'"
+
+sums="$b/meal-planner-v1.0.0/SHA256SUMS"; zip="$b/meal-planner-v1.0.0/meal-planner-app-mac-arm64.zip"
+grep -v darwin-arm64 "$sums" > "$t/sums.short"; cat "$sums" "$sums" > "$t/sums.twice"
+name="a release that lacks a file, or names one twice, gives no formula"
+check bash -c "! bash '$here/formula.sh' meal-planner 1.0.0 '$t/sums.short' && ! bash '$here/formula.sh' meal-planner 1.0.0 '$t/sums.twice'"
+name="a version that is not like 1.2.3 is refused"
+check bash -c "! bash '$here/formula.sh' meal-planner '1.0.0\"; system(\"id\")' '$sums' && ! bash '$here/cask.sh' meal-planner v1 '$zip' '$sums'"
+cp "$zip" "$t/changed.zip" && echo x >> "$t/changed.zip"
+name="an app that does not fit its checksum gives no cask"
+check bash -c "! bash '$here/cask.sh' meal-planner 1.0.0 '$t/changed.zip' '$sums'"
+cask_of() { # cask_of NAME...: a cask of a file that holds these folders
+  rm -rf "$t/app" "$t/odd" && mkdir -p "$t/app" "$t/odd"
+  for a in "$@"; do mkdir "$t/app/$a" && echo x > "$t/app/$a/x"; done
+  (cd "$t/app" && zip -qr "$t/odd/meal-planner-app-mac-arm64.zip" . && cd "$t/odd" && sha256sum ./*.zip | sed 's|\./||' > SHA256SUMS)
+  bash "$here/cask.sh" meal-planner 1.0.0 "$t/odd/meal-planner-app-mac-arm64.zip" "$t/odd/SHA256SUMS"
+}
+refused() { ! cask_of "$@"; }
+name="one app gives a cask"
+check cask_of One.app
+name="two apps in one file give no cask"
+check refused One.app Two.app
+name="an app whose name would be read as Ruby gives no cask"
+check refused 'bad"; system("id").app'
 
 exit $failed

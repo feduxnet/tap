@@ -1,16 +1,19 @@
-name: apt
+name: publish
 
-# Writes the apt repository of the planner apps to the branch "apt", signed.
+# Offers the planners' releases to apt and to Homebrew. Both jobs read the
+# releases of feduxnet/apps-releases, which are public, and write to this
+# repository only:
 #
-# The packages come from the releases of feduxnet/apps-releases: for each
-# planner those of its three newest versions. The list of packages is signed
-# with the key in the secret APT_GPG_PRIVATE_KEY, and the public half lies on
-# the branch as key.asc. Without the secret the workflow fails and the branch
-# stays as it was: this repository is public, and a list nobody signed is not
-# published. See README.md, "apt".
+#   apt   the branch "apt": the packages of each planner's three newest
+#         versions, and their list, signed with the key in the secret
+#         APT_GPG_PRIVATE_KEY. Without the secret the job fails and the
+#         branch stays as it was.
+#   brew  Formula/ and Casks/ on main: each planner's newest version.
 #
 # Started by hand, or by a release: the release workflow of a planner sends
-# the event "release" (repository_dispatch) when its packages are published.
+# the event "release" (repository_dispatch) once its files are published. A
+# second run for the same releases changes nothing for Homebrew and writes
+# the same packages for apt.
 
 on:
   workflow_dispatch:
@@ -21,7 +24,7 @@ permissions:
   contents: read
 
 # One at a time: two runs must not write the branch over each other.
-concurrency: apt
+concurrency: publish
 
 jobs:
   apt:
@@ -79,8 +82,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/apt"
-          printf 'The apt repository of the planner apps, written by the workflow "apt".\nSee README.md on the branch main, "apt".\n' > README.md
+          printf 'The apt repository of the planner apps, written by the workflow "publish".\nSee README.md on the branch main, "apt".\n' > README.md
           git init --quiet --initial-branch apt
           git add --all
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message "The apt repository, $(date -u +%Y-%m-%d)"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apt
+
+  brew:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Write the formulas and casks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/brew.sh .
+          for f in Formula/*.rb Casks/*.rb; do
+            [ ! -e "$f" ] || ruby -c "$f" > /dev/null
+          done
+      # Homebrew looks for them on main.
+      - name: Commit them to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for d in Formula Casks; do [ ! -d "$d" ] || git add "$d"; done
+          if git diff --cached --quiet; then echo "nothing new for Homebrew"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message "The Homebrew formulas and casks of the newest releases"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
