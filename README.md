@@ -36,16 +36,21 @@ curl -fsS https://raw.githubusercontent.com/feduxnet/tap/apt/key.asc | gpg --dea
 gpg --show-keys /etc/apt/keyrings/planner-apps.gpg
 echo 'deb [signed-by=/etc/apt/keyrings/planner-apps.gpg] https://raw.githubusercontent.com/feduxnet/tap/apt stable main' | sudo tee /etc/apt/sources.list.d/planner-apps.list
 sudo apt update
-sudo apt install meal-planner
 ```
-
-The same with `holiday-planner`. GitHub keeps these files for up to five minutes, so a new version can take that long to appear.
 
 Compare the fingerprint that `gpg --show-keys` prints with the one below before you go on: the key comes over the same way as the packages, so the fingerprint is what you trust.
 
 ```
 3738 C9B3 AA3F A499 79E6  E0AF E955 96DC C559 EBD3
 ```
+
+If they are the same:
+
+```sh
+sudo apt install meal-planner
+```
+
+The same with `holiday-planner`. GitHub keeps these files for up to five minutes, so a new version can take that long to appear.
 
 ### The signing key
 
