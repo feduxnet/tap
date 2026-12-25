@@ -81,9 +81,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # GitHub takes a branch only in the repository's own hash format.
+          format=$(git rev-parse --show-object-format)
           cd "$RUNNER_TEMP/apt"
           printf 'The apt repository of the planner apps, written by the workflow "publish".\nSee README.md on the branch main, "apt".\n' > README.md
-          git init --quiet --initial-branch apt
+          git init --quiet --object-format="$format" --initial-branch apt
           git add --all
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message "The apt repository, $(date -u +%Y-%m-%d)"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apt
