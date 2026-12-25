@@ -1,6 +1,6 @@
 name: check
 
-# Tries the scripts of the apt repository: scripts/test.sh.
+# Tries the scripts for apt and Homebrew: scripts/test.sh.
 
 on:
   pull_request:

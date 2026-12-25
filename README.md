@@ -4,17 +4,29 @@ What a family installs of the planner apps, the holiday planner and the meal pla
 
 | What | Where |
 | --- | --- |
-| Homebrew formulas and casks | `Formula/` and `Casks/` on the branch `main`. **None yet.** |
-| The apt repository | The branch `apt`, written and signed by the workflow [`apt`](.github/workflows/apt.yml). **Not there yet:** it is written when the first packages are released. |
+| Homebrew formulas and casks | `Formula/` and `Casks/` on the branch `main`. **None yet:** they are written with the first release. |
+| The apt repository | The branch `apt`, signed. **Not there yet:** it is written with the first release. |
 | The files themselves | The releases of [`feduxnet/apps-releases`](https://github.com/feduxnet/apps-releases/releases) |
+
+The workflow [`publish`](.github/workflows/publish.yml) writes both. A planner's release workflow starts it with the event `release` (`repository_dispatch`) once its files are published. It can also be started by hand (Actions → publish → Run workflow), for instance after a run that failed: it always reads the releases as they are and can run again without harm.
+
+**Not yet tried against GitHub.** The scripts are tried by `scripts/test.sh`, which lets `apt` read a signed repository from a folder and looks at the formulas and casks of made-up releases. Not tried: the workflow on GitHub with a release, `apt` and `brew` fetching from GitHub, and a Mac.
+
+## Homebrew
+
+```sh
+brew tap feduxnet/tap https://github.com/feduxnet/tap
+brew install meal-planner
+brew install --cask meal-planner-app
+```
+
+The same with `holiday-planner`. The address in the first line is needed: without it Homebrew looks for a repository called `homebrew-tap`. No GitHub account or token is needed.
+
+`meal-planner` is the server, for macOS and Linux; `meal-planner-app` is the app, for a Mac with Apple silicon. Formula and cask name the checksum of each file, so Homebrew installs only what the release held when they were written. If a release holds no app for the Mac, the cask stays at the version before.
 
 ## apt
 
-**Not yet tried against GitHub.** The scripts are tried by `scripts/test.sh`, which lets `apt` read a signed repository from a folder. Not tried: the workflow on GitHub, and `apt` fetching from GitHub.
-
-The workflow `apt` takes the Debian packages of each planner's three newest versions from the releases of `feduxnet/apps-releases`, so that `apt` can go one version back. A package goes in only if its release's `SHA256SUMS` names it and the checksum fits. The workflow signs the list of packages and writes everything over the branch `apt` as one commit.
-
-It runs when it is started by hand (Actions → apt → Run workflow), or when a release sends it the event `release` (`repository_dispatch`). No release workflow sends that event yet.
+The job `apt` takes the Debian packages of each planner's three newest versions from the releases of `feduxnet/apps-releases`, so that `apt` can go one version back. A package goes in only if its release's `SHA256SUMS` names it and the checksum fits. The job signs the list of packages and writes everything over the branch `apt` as one commit.
 
 On Debian or Ubuntu, once the branch is there:
 
@@ -34,7 +46,7 @@ Compare the fingerprint that `gpg --show-keys` prints with the one below before 
 
 ### The signing key
 
-The list of packages is signed with the key in the repository secret `APT_GPG_PRIVATE_KEY`: a private key as `gpg --armor --export-secret-keys` prints it, without a passphrase. Without the secret the workflow fails and leaves the branch as it was: a list nobody signed is not published from a public repository.
+The list of packages is signed with the key in the repository secret `APT_GPG_PRIVATE_KEY`: a private key as `gpg --armor --export-secret-keys` prints it, without a passphrase. Without the secret the job fails and leaves the branch as it was: a list nobody signed is not published from a public repository.
 
 Whoever holds this key, or can write to the branch `apt` and to the secret, decides what `apt` installs on every machine that uses this repository. Keep the key nowhere but in the secret.
 
@@ -55,4 +67,4 @@ Store what the last command prints as the secret `APT_GPG_PRIVATE_KEY` (Settings
 scripts/test.sh
 ```
 
-needs `dpkg-deb`, `dpkg-scanpackages` (package `dpkg-dev`), `gpg` and `apt-get`, and changes nothing outside a temporary folder. The workflow [`check`](.github/workflows/check.yml) runs it on every pull request.
+needs `dpkg-deb`, `dpkg-scanpackages` (package `dpkg-dev`), `gpg`, `apt-get`, `zip`, `unzip` and `ruby`, and changes nothing outside a temporary folder. The workflow [`check`](.github/workflows/check.yml) runs it on every pull request.
