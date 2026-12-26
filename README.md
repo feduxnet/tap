@@ -24,6 +24,15 @@ The same with `holiday-planner`. The address in the first line is needed: withou
 
 `meal-planner` is the server, for macOS and Linux; `meal-planner-app` is the app, for a Mac with Apple silicon. Formula and cask name the checksum of each file, so Homebrew installs only what the release held when they were written. If a release holds no app for the Mac, the cask stays at the version before.
 
+A server looks once an hour whether the formula here names a newer version than its own, and says so in its log and in the settings of the family's apps. The formula's service tells the server that it came from Homebrew (`MP_INSTALL_METHOD=homebrew`, `HP_INSTALL_METHOD=homebrew`), so the apps show these two commands:
+
+```sh
+brew upgrade meal-planner
+brew services restart meal-planner
+```
+
+With `MP_UPDATE=auto` (`HP_UPDATE=auto`) in the server's settings, a server from Homebrew runs the upgrade itself and starts anew; `off` stops the look. What each setting does is in the planner's own guide, `deploy/README.md`, "Updates". The line in the service comes with the first formula written after this change; until then a server from Homebrew counts as put in place by hand and its notice names no command.
+
 ## apt
 
 The job `apt` takes the Debian packages of each planner's three newest versions from the releases of `feduxnet/apps-releases`, so that `apt` can go one version back. A package goes in only if its release's `SHA256SUMS` names it and the checksum fits. The job signs the list of packages and writes everything over the branch `apt` as one commit.

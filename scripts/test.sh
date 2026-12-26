@@ -110,6 +110,8 @@ for x in holiday-planner:0.10.0:HolidayPlanner.app:HolidayPlanner meal-planner:1
   name="$planner: formula and cask are Ruby"
   check bash -c "ruby -c '$formula' && ruby -c '$cask'"
 done
+name="each planner's service says that the server was installed with Homebrew"
+check bash -c "grep -qF '.env && HP_INSTALL_METHOD=homebrew exec #{opt_bin}/holiday-planner\"]' '$t/tap/Formula/holiday-planner.rb' && grep -qF '.env && MP_INSTALL_METHOD=homebrew exec #{opt_bin}/meal-planner\"]' '$t/tap/Formula/meal-planner.rb'"
 name="each planner's settings carry its own prefix"
 check bash -c "grep -q '^      HP_ADDR=:8443$' '$t/tap/Formula/holiday-planner.rb' && grep -q '^      MP_ADDR=:8444$' '$t/tap/Formula/meal-planner.rb' && ! grep -q 'HP_' '$t/tap/Formula/meal-planner.rb'"
 
