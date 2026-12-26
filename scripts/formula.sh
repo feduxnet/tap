@@ -96,8 +96,11 @@ $linux_amd64
   end
 
   service do
-    # The settings are read from the file at every start.
-    run ["/bin/sh", "-c", "set -a && . #{etc}/$planner/$planner.env && exec #{opt_bin}/$planner"]
+    # The settings are read from the file at every start. After them the
+    # service says how the server was installed, which the file cannot
+    # change: the apps then show the commands for Homebrew when a newer
+    # version is there, and ${p}_UPDATE=auto lets the server run them.
+    run ["/bin/sh", "-c", "set -a && . #{etc}/$planner/$planner.env && ${p}_INSTALL_METHOD=homebrew exec #{opt_bin}/$planner"]
     keep_alive true
     log_path var/"log/$planner.log"
     error_log_path var/"log/$planner.log"
