@@ -88,15 +88,19 @@ if ((asked.screens ?? []).some((pattern) => changed.some((file) => new RegExp(pa
   line('Design check', 'Mono and Colour, light and dark, 390 and 1280 wide; what could not be checked', words, false);
 }
 
-if (changed.some((file) => isOne(LIBRARIES, file))) {
+// Actions, in the workflows and in actions of our own: "uses: name@what".
+const isFlow = (file) => /^\.github\/(workflows|actions)\/.*\.ya?ml$/.test(file);
+const actions = (text) => [...text.matchAll(/(?:^|[\s{,"'])uses["']?\s*:\s*["']?([^\s"'#,}]+)/gm)].map((m) => m[1]).filter((uses) => !uses.startsWith('./'));
+const flows = git('ls-files', '.github').split('\n').filter(isFlow);
+const used = new Map(flows.map((file) => [file, actions(readFileSync(file, 'utf8').replace(/^\s*#.*$/gm, ''))]));
+const before = new Set(git('ls-tree', '-r', '--name-only', base, '.github').split('\n').filter(isFlow).flatMap((file) => actions(git('show', `${base}:${file}`))));
+
+if (changed.some((file) => isOne(LIBRARIES, file)) || [...used.values()].flat().some((uses) => !before.has(uses))) {
   line('Libraries', 'each new or raised one, what it is for, its licence, who keeps it, and whether it runs anything when it is installed', words);
 }
-
 // A tag can be moved to something else, a commit cannot.
-for (const file of git('ls-files', '.github/workflows').split('\n').filter(Boolean)) {
-  for (const [, uses] of readFileSync(file, 'utf8').matchAll(/^\s*(?:-\s*)?uses:\s*["']?([^\s"'#]+)/gm)) {
-    if (!uses.startsWith('./') && !/@(sha256:)?[0-9a-f]{40,64}$/.test(uses)) problems.push(`${file}: name "${uses}" by its commit, with the version behind it: uses: owner/name@<40 signs> # v1.2.3`);
-  }
+for (const [file, all] of used) {
+  for (const uses of all.filter((u) => !/@(sha256:)?[0-9a-f]{40,64}$/.test(u))) problems.push(`${file}: name "${uses}" by its commit, with the version behind it: uses: owner/name@<40 signs> # v1.2.3`);
 }
 
 // ---- What main got in the meantime ----
@@ -104,7 +108,7 @@ for (const file of git('ls-files', '.github/workflows').split('\n').filter(Boole
 // New rules and a new build are for this change too. What only raises a
 // library or an action is not one of them: those come too often.
 const newer = new Set();
-for (const commit of git('log', '--no-merges', '--name-only', '--format=%x00%ae', `HEAD..${base}`).split('\0').slice(1)) {
+for (const commit of git('log', '--no-merges', '--no-renames', '--name-only', '--format=%x00%ae', `HEAD..${base}`).split('\0').slice(1)) {
   const [by, ...files] = commit.split('\n').filter(Boolean);
   if (!by.includes('dependabot[bot]')) for (const f of files) if (isOne(RULES, f) || isOne(BUILD, f)) newer.add(f);
 }

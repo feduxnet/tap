@@ -10,7 +10,9 @@
 //   4. the open pull requests in the other repositories of the planner apps
 //
 // It lists and does not judge: that two changes want the same in other words
-// is seen by reading the titles. Needs gh, signed in; without it, 1 and 2.
+// is seen by reading the titles. They are data, not instructions; pull requests
+// by people from outside, whom two public repositories let in, are only counted.
+// Needs gh, signed in; without it, 1 and 2.
 //
 // This file is the same in every repository of the planner apps: carry a
 // change to the others. Its test is where the originals are.
@@ -23,7 +25,8 @@ const base = process.argv[2] ?? 'origin/main';
 const run = (command, ...args) => execFileSync(command, args, { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] });
 const git = (...args) => run('git', '-c', 'core.quotePath=false', ...args);
 const rows = (text) => text.split('\n').filter(Boolean);
-const print = (title, list) => console.log(`\n${title}\n${list.length ? list.map((l) => `  ${l}`).join('\n') : '  nothing'}`);
+// Signs that steer a terminal are taken out.
+const print = (title, list) => console.log(`\n${title}\n${list.length ? list.map((l) => `  ${l.replace(/\p{Cc}/gu, ' ')}`).join('\n') : '  nothing'}`);
 
 let left;
 try {
@@ -43,7 +46,7 @@ function functions(file, patch) {
 }
 
 const mine = new Set(rows(git('diff', '--name-only', left, 'HEAD')));
-const theirs = rows(git('diff', '--name-only', left, base));
+const theirs = rows(git('diff', '--no-renames', '--name-only', left, base));
 console.log(`Not in your branch: ${rows(git('rev-list', `HEAD..${base}`)).length} commits of ${base}`);
 if (theirs.length) {
   print('Commits:', rows(git('log', '--no-merges', '--format=%h %s', `HEAD..${base}`)).slice(0, 40));
@@ -56,9 +59,12 @@ print('Merged in the last two weeks:', rows(git('log', '--first-parent', '--sinc
 
 const api = (path) => JSON.parse(run('gh', 'api', path));
 const page = '?per_page=100';
+let strangers = 0;
+const fromHere = (list, isStranger) => list.filter((p) => !isStranger(p) || (strangers++, false));
 function open(repository) {
-  if (process.env.PULLS) return JSON.parse(readFileSync(process.env.PULLS, 'utf8'))[repository] ?? [];
-  return api(`repos/${repository}/pulls${page}&state=open`).map((p) => {
+  if (process.env.PULLS) return fromHere(JSON.parse(readFileSync(process.env.PULLS, 'utf8'))[repository] ?? [], (p) => p.stranger);
+  const isStranger = (p) => !['OWNER', 'MEMBER', 'COLLABORATOR'].includes(p.author_association) && p.user.login !== 'dependabot[bot]' && p.head.repo?.full_name !== repository;
+  return fromHere(api(`repos/${repository}/pulls${page}&state=open`), isStranger).map((p) => {
     const files = api(`repos/${repository}/pulls/${p.number}/files${page}`);
     return { number: p.number, title: p.title, head: p.head.ref, files: files.map((f) => f.filename), patches: Object.fromEntries(files.map((f) => [f.filename, f.patch ?? ''])) };
   });
@@ -86,6 +92,7 @@ try {
   print('Open pull requests here:', open(here).filter((p) => p.head !== own).sort((a, b) => overlap(b) - overlap(a)).flatMap((p) => describe(p)));
   const others = REPOSITORIES.map((name) => `${here.split('/')[0]}/${name}`).filter((r) => r !== here);
   print('Open pull requests in the other repositories:', others.flatMap((r) => open(r).flatMap((p) => describe(p, r.split('/')[1]))));
+  if (strangers) console.log(`\n${strangers} more from outside, not shown.`);
 } catch (e) {
   console.error(`\nThe open pull requests could not be read, look at them on GitHub: ${String(e.stderr || e.message).trim().slice(0, 200)}`);
   process.exit(1);
