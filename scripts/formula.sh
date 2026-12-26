@@ -92,8 +92,10 @@ $linux_amd64
     <<~CAVEATS
       Write the settings to #{etc}/$planner/$planner.env, then start
       the server with: brew services start $planner
-      This version's release:
+      What changed in this version:
         $releases/tag/$planner-v$version
+      How to set it up (asks you to sign in with GitHub):
+        https://feduxnet.github.io/$planner-docs/en/getting-started/install-the-server/
     CAVEATS
   end
 

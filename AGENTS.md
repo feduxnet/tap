@@ -3,6 +3,7 @@
 This repository is what a family installs the planner apps from: Homebrew and apt. Read `README.md` first.
 
 - `Formula/` and `Casks/` are written by `scripts/formula.sh` and `scripts/cask.sh`. Never change them by hand: change the script.
+- **How to install is in the planners' help, and only there.** Link to it; describe no steps here. What changes a command there (a name, an address, the key) changes the help too, in German and English.
 - Before you hand over: `scripts/test.sh`.
 
 ## Faults found on the way
