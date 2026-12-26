@@ -6,5 +6,8 @@
   "documents": {
     "README.md": "en"
   },
-  "notTranslated": {}
+  "notTranslated": {
+    "AGENTS.md": "Instructions for coding agents, which work in English",
+    "CLAUDE.md": "Instructions for coding agents, which work in English"
+  }
 }
