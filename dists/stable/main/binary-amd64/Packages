@@ -1,0 +1,120 @@
+Package: holiday-planner
+Version: 0.1.1
+Architecture: amd64
+Maintainer: feduxnet <noreply@github.com>
+Depends: adduser
+Conflicts: holiday-planer
+Replaces: holiday-planer
+Filename: pool/holiday-planner_0.1.1_amd64.deb
+Size: 5440228
+MD5sum: a4fc2bdde15deb8490d37ee72eb55949
+SHA1: c9e5ff040abdedbffa547c1b7d52993b0926f6a9
+SHA256: 59a095dafad614a776f95ecc397f3d2e295f35662beaff780f826b2cceccbecb
+Section: web
+Priority: optional
+Homepage: https://github.com/feduxnet/holiday-planner
+Description: Holiday planner server
+ The server of the family's holiday planner, with the app for browsers built in.
+ It runs as the systemd service holiday-planner once its settings are written
+ to /etc/holiday-planner/holiday-planner.env.
+
+Package: holiday-planner
+Version: 0.1.2
+Architecture: amd64
+Maintainer: feduxnet <noreply@github.com>
+Depends: adduser
+Conflicts: holiday-planer
+Replaces: holiday-planer
+Filename: pool/holiday-planner_0.1.2_amd64.deb
+Size: 5415136
+MD5sum: 6a7c7fd7286036aa5a65d0f467e02a62
+SHA1: 5aa7d2999dd68142ac2245ecf77af856a50ad7d5
+SHA256: 47edd659faca9657eca6b75dce4d751e8f41a359fe38d710ace81b674a753e44
+Section: web
+Priority: optional
+Homepage: https://github.com/feduxnet/holiday-planner
+Description: Holiday planner server
+ The server of the family's holiday planner, with the app for browsers built in.
+ It runs as the systemd service holiday-planner once its settings are written
+ to /etc/holiday-planner/holiday-planner.env.
+
+Package: holiday-planner
+Version: 0.2.0
+Architecture: amd64
+Maintainer: feduxnet <noreply@github.com>
+Depends: adduser
+Conflicts: holiday-planer
+Replaces: holiday-planer
+Filename: pool/holiday-planner_0.2.0_amd64.deb
+Size: 6124132
+MD5sum: ad0c0d94abe927c38fd888ae414b75ce
+SHA1: ded242a1d43c3f4f8d85f5320e5c23fae7551658
+SHA256: ae299a564a74083a29c3c0674ec9a7518015dd571777fc360bf935c4c0ce7673
+Section: web
+Priority: optional
+Homepage: https://github.com/feduxnet/holiday-planner
+Description: Holiday planner server
+ The server of the family's holiday planner, with the app for browsers built in.
+ It runs as the systemd service holiday-planner once its settings are written
+ to /etc/holiday-planner/holiday-planner.env.
+
+Package: meal-planner
+Version: 0.1.1
+Architecture: amd64
+Maintainer: feduxnet <noreply@github.com>
+Depends: adduser
+Conflicts: meal-planer
+Replaces: meal-planer
+Filename: pool/meal-planner_0.1.1_amd64.deb
+Size: 5627508
+MD5sum: f2cecbc3950e52e927ec4af01f9dc13d
+SHA1: d75c7b7d66d2eca02441d8ebe839b66951fd0e5f
+SHA256: 7f50e76ddff80c44d8e302480254c2aa9b724f89e1f00a4001f228d0dd79867b
+Section: web
+Priority: optional
+Homepage: https://github.com/feduxnet/meal-planner
+Description: Meal planner server
+ The server of the family's meal planner, with the app for browsers built in.
+ It runs as the systemd service meal-planner once its settings are written
+ to /etc/meal-planner/meal-planner.env.
+
+Package: meal-planner
+Version: 0.1.2
+Architecture: amd64
+Maintainer: feduxnet <noreply@github.com>
+Depends: adduser
+Conflicts: meal-planer
+Replaces: meal-planer
+Filename: pool/meal-planner_0.1.2_amd64.deb
+Size: 5601524
+MD5sum: 7472ca67baf21ff22210c800ceddccfb
+SHA1: 8df17723349a3fece6ee5715a704d6efc50fa9d7
+SHA256: cc9f81a03a6b92be857b4ed22ef45e83695b1ac83a8789c728bb52dbf663c6f9
+Section: web
+Priority: optional
+Homepage: https://github.com/feduxnet/meal-planner
+Description: Meal planner server
+ The server of the family's meal planner, with the app for browsers built in.
+ It runs as the systemd service meal-planner once its settings are written
+ to /etc/meal-planner/meal-planner.env.
+
+Package: meal-planner
+Version: 0.2.0
+Architecture: amd64
+Maintainer: feduxnet <noreply@github.com>
+Depends: adduser
+Conflicts: meal-planer
+Replaces: meal-planer
+Filename: pool/meal-planner_0.2.0_amd64.deb
+Size: 6284420
+MD5sum: c9bebb3864f7268067cf25b373440ef0
+SHA1: 4f4bc101d6a8f4f063cb88305e6cc461d36f384e
+SHA256: c08c57967ad00f0f3e627b112a0ba2cd94613914c15d80082ddad6e5e13278b2
+Section: web
+Priority: optional
+Homepage: https://github.com/feduxnet/meal-planner
+Description: Meal planner server
+ The server of the family's meal planner, with the app for browsers built in.
+ It runs as the systemd service meal-planner once its settings are written
+ to /etc/meal-planner/meal-planner.env.
+

@@ -1,0 +1,22 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: feduxnet/tap
+Label: Planner apps
+Suite: stable
+Codename: stable
+Architectures: amd64 arm64
+Components: main
+Date: Sat, 26 Dec 2026 18:55:03 UTC
+SHA256:
+ 2be0aae296a798f83a65d94d76df44336648c59d4075b4647187208b6b5224dc 4230 main/binary-amd64/Packages
+ 16d6a19f62406dcd541008a8cd26c61b213f9a4a682523ce431f694ea0744d03 1053 main/binary-amd64/Packages.gz
+ ed12d359ca32169f696b9cd4bdeb761856367317fc50021d3978e26a4a3ab0bf 4230 main/binary-arm64/Packages
+ 77a5eed93f382d9aa6e2848efa1125418813901338986cdd8cfd58b4f8188e23 1056 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQQ3OMmzqj+kmXnm4K/pVZbcxVnr0wUCazANhwAKCRDpVZbcxVnr
+02cIAP9RYFc9/8R4EEmi1saJz+6YhD8AbkAbfgzWiDnP3vLCAQD9GMMvIU3nD9Pk
+3DBkfQOrjJLfFz2AAoq52Pc8nZ1Mhgc=
+=Jr3z
+-----END PGP SIGNATURE-----
