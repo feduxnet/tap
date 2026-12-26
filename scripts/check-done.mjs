@@ -86,6 +86,7 @@ if (asked.userDocumentation && released) {
 const changed = git('diff', '--name-only', `${base}...HEAD`).split('\n').filter(Boolean);
 if ((asked.screens ?? []).some((pattern) => changed.some((file) => new RegExp(pattern).test(file)))) {
   line('Design check', 'Mono and Colour, light and dark, 390 and 1280 wide; what could not be checked', words, false);
+  line('Accessibility', 'what the check for barriers found, and what was looked at by hand: keyboard, names, large text; what could not be checked', words, false);
 }
 
 // Actions, in the workflows and in actions of our own: "uses: name@what".
