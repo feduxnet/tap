@@ -1,5 +1,7 @@
 # feduxnet/tap
 
+English · [Deutsch](README.de.md)
+
 What a family installs of the planner apps, the holiday planner and the meal planner, comes from here:
 
 | What | Where |

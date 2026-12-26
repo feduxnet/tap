@@ -1,0 +1,10 @@
+{
+  "languages": {
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "documents": {
+    "README.md": "en"
+  },
+  "notTranslated": {}
+}
