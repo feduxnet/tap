@@ -25,10 +25,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      # The text is given as a value, never put into a command.
-      PR_TITLE: ${{ github.event.pull_request.title }}
-      PR_BODY: ${{ github.event.pull_request.body }}
-      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
       BASE: ${{ github.event.pull_request.base.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,4 +37,7 @@ jobs:
         run: node scripts/check-done.mjs "origin/$BASE"
       - name: No secret in the text
         if: always()
-        run: printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | bash scripts/check-secrets.sh --text
+        # Straight from the event: as a variable, the text would stand in the log.
+        run: |
+          set -o pipefail
+          jq -r '.pull_request | .title, .body // ""' "$GITHUB_EVENT_PATH" | bash scripts/check-secrets.sh --text

@@ -6,7 +6,8 @@ name: issues
 # complete, the label goes. An issue is never closed by this.
 #
 # It runs main's copy of the script. The issue's text is written by anyone:
-# it is given as a value, never put into a command.
+# the script reads it from the event, so that it is neither put into a command
+# nor shown in the run's log.
 #
 # This file is the same in every repository of the planner apps: carry a
 # change to the others.
@@ -36,20 +37,19 @@ jobs:
       - name: Does it say what is needed?
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE_TITLE: ${{ github.event.issue.title }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE: repos/${{ github.repository }}/issues/${{ github.event.issue.number }}
-          LABELLED: ${{ contains(github.event.issue.labels.*.name, 'needs-details') }}
         run: |
           answer="$(node scripts/check-issue.mjs)"
+          # As it is now, not as it was when the event came: another run may have been before this one.
+          labelled="$(gh api "$ISSUE/labels" --jq 'any(.[]; .name == "needs-details")')"
           if [ -z "$answer" ]; then
             echo "complete"
-            if [ "$LABELLED" = true ]; then gh api -X DELETE "$ISSUE/labels/needs-details" > /dev/null; fi
+            if [ "$labelled" = true ]; then gh api -X DELETE "$ISSUE/labels/needs-details" > /dev/null; fi
             exit 0
           fi
           printf '%s\n' "$answer"
           # The comment comes once, with the label; an edit that leaves something out gets no second one.
-          if [ "$LABELLED" != true ]; then
+          if [ "$labelled" != true ]; then
             gh api -X POST "$ISSUE/labels" -f 'labels[]=needs-details' > /dev/null
             gh api -X POST "$ISSUE/comments" -f body="$answer" > /dev/null
           fi

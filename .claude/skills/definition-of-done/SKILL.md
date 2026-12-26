@@ -11,7 +11,7 @@ A change is done when every row below is, and the pull request says so. The chec
 
 ## The stages
 
-Load the skill at the start of its stage. Where a skill is not installed, do what the row says and write `not needed, because …` with that reason.
+Load the skill at the start of its stage. Where a skill is not installed, do what the row says and write `not needed, because …` with that reason. Where a skill waits for an approval and nobody can answer, write the choice and its reason into the plan and the pull request, and go on: the owner approves by merging.
 
 | Stage | Skill | Done when | Line in the pull request |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Load the skill at the start of its stage. Where a skill is not installed, do wha
 | 2 Plan | `superpowers:writing-plans` | A plan stands **before the first file is changed**: in `docs/superpowers/plans/`, for a small change in the pull request's text | `Skills in planning:` |
 | 3 Build | `superpowers:test-driven-development`; for a fault `superpowers:systematic-debugging` first | For each behaviour a test failed first, then passed | `Skills in building:` |
 | 4 Check | `simplify`, then `superpowers:verification-before-completion` | The checks named in `AGENTS.md` ran after the last change and passed. Code, tests, texts and files that nothing uses any more are gone | `Skills in checking:` |
-| 5 Review | `code-review`; `security-review` for anything from outside, keys, sign-in or CI | Every finding is mended or answered | `Skills in review:` |
+| 5 Review | `code-review`; `security-review` for anything from outside, keys, sign-in or CI | It was given the repository and the base to compare with. Every finding is mended or answered | `Skills in review:` |
 | 6 Adversarial review | A fresh agent that did not build it (`superpowers:requesting-code-review`) | It was asked to prove the change wrong, unsafe, or its text untrue; what it found is mended | `Adversarial review:` |
 | 7 Release | `prepare-release`, in the repository of the app | Its own list is done | |
 
@@ -30,7 +30,7 @@ Something new (`Version: minor` or `major`) has a plan and tests first, without 
 | What | When | Line |
 | --- | --- | --- |
 | Version | The repository counts versions (`AGENTS.md`, "Versions") | `Version: minor`: `major`, `minor`, `patch` or `none` |
-| A note for the changelog, in every language | An app's version is not `none` | none: a file in `changes/` (its `README.md`) |
+| A note on what changed, in every language | An app's version is not `none` | none: a file in `changes/` (its `README.md`) |
 | Help pages, by a pull request in the `…-docs` repository | A person of the family, or who runs the server, sees or does something differently | `User documentation: feduxnet/…-docs#12` |
 | Developer documentation | Other developers have to do or know something: a call, a command, a setting, a rule, the twin app | `Developer documentation:` the files, and what they have to do |
 | The architecture | An app's or the foundation's version is not `none` | `Architecture:` the chapter it fits or that was changed |

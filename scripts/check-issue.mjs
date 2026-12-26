@@ -6,11 +6,18 @@
 //
 //   ISSUE_TITLE=… ISSUE_BODY=… node scripts/check-issue.mjs
 //
+// On GitHub it reads them from the event: a run's log shows every variable,
+// also what somebody is then told to take out.
+//
 // This file is the same in every repository of the planner apps: carry a
 // change to the others. Its test is where the originals are.
+import { readFileSync } from 'node:fs';
 import { personalIn } from './personal.mjs';
 
-const { ISSUE_TITLE: title = '', ISSUE_BODY: body = '' } = process.env;
+const { ISSUE_TITLE, ISSUE_BODY, GITHUB_EVENT_PATH } = process.env;
+const event = ISSUE_BODY === undefined && GITHUB_EVENT_PATH ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).issue : {};
+const title = ISSUE_TITLE ?? event.title ?? '';
+const body = ISSUE_BODY ?? event.body ?? '';
 const FAULT = { 'What happens': /^what happen(s|ed)$/, Where: /^where$/, 'How to see it again': /^how to see it again$/ };
 const TASK = { What: /^what$/, Why: /^why$/, 'Done when': /^done when$/ };
 
@@ -19,8 +26,12 @@ const parts = new Map();
 const known = (name) => [...Object.values(FAULT), ...Object.values(TASK)].some((k) => k.test(name));
 let label = null;
 let level = 0;
+let fenced = false;
 for (const line of body.replace(/<!--[\s\S]*?(-->|$)/g, '').split(/\r?\n/)) {
-  const start = line.match(/^#{1,6}\s+(.+?)\s*:?\s*$/) ?? line.match(/^\s*\*\*(.+?):?\*\*:?(.*)$/);
+  // Inside a block of code a "#" is a comment, not a heading.
+  const fence = /^\s*(```|~~~)/.test(line);
+  if (fence) fenced = !fenced;
+  const start = fence || fenced ? null : line.match(/^#{1,6}\s+(.+?)\s*:?\s*$/) ?? line.match(/^\s*\*\*(.+?):?\*\*:?(.*)$/);
   const name = start?.[1].replace(/:$/, '').trim().toLowerCase();
   const depth = line.match(/^#+/)?.[0].length ?? 7;
   // A smaller heading, or other words in bold, belong to the part above.

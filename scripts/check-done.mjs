@@ -6,6 +6,9 @@
 //
 //   PR_TITLE=… PR_BODY=… PR_AUTHOR=… node scripts/check-done.mjs <base>
 //
+// On GitHub it reads them from the event: a run's log shows every variable,
+// also what somebody is then told to take out.
+//
 // What a repository asks for stands in done.json at its root:
 //   version            the pull request says "Version: major|minor|patch|none"
 //   notes              what is released brings a note in changes/
@@ -27,7 +30,11 @@ import { personalIn } from './personal.mjs';
 
 const base = process.argv[2];
 if (!base) throw new Error('the base to compare with is missing, such as origin/main');
-const { PR_TITLE: title = '', PR_BODY: body = '', PR_AUTHOR: author = '' } = process.env;
+const { PR_TITLE, PR_BODY, PR_AUTHOR, GITHUB_EVENT_PATH } = process.env;
+const event = PR_BODY === undefined && GITHUB_EVENT_PATH ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).pull_request : {};
+const title = PR_TITLE ?? event.title ?? '';
+const body = PR_BODY ?? event.body ?? '';
+const author = PR_AUTHOR ?? event.user?.login ?? '';
 // These two write their own text; their commits are looked at like all others.
 // GitHub gives such a name to nobody else.
 const itsOwnText = ['dependabot[bot]', 'github-actions[bot]'].includes(author);
