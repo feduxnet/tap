@@ -97,6 +97,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write # to start the workflow "check"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -132,3 +133,6 @@ jobs:
             # GitHub Actions may open pull requests only if the settings allow it.
             echo "::warning::Open the pull request by hand: https://github.com/$GITHUB_REPOSITORY/compare/main...homebrew?expand=1"
           fi
+          # The checks for this commit: they do not start by themselves for a
+          # pull request that GitHub's own token opened or wrote to.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/dispatches" -f ref=homebrew
