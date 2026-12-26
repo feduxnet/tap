@@ -85,3 +85,5 @@ scripts/test.sh
 ```
 
 needs `dpkg-deb`, `dpkg-scanpackages` (package `dpkg-dev`), `gpg`, `apt-get`, `zip`, `unzip` and `ruby`, and changes nothing outside a temporary folder. The workflow [`check`](.github/workflows/check.yml) runs it on every pull request.
+
+`scripts/check-secrets.sh` looks through every commit for keys, tokens and passwords, with Betterleaks and gitleaks. The same workflow runs it. It does not look at the branch `apt`, which the workflow `publish` writes.
