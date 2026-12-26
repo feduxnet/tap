@@ -1,0 +1,44 @@
+name: done
+
+# Holds every pull request to the definition of done
+# (.claude/skills/definition-of-done/SKILL.md): when it is opened, with each
+# commit, and when its text is edited. See scripts/check-done.mjs, and
+# scripts/check-secrets.sh for secrets in the text; those in the commits are
+# looked for by the job "secrets".
+#
+# This file is the same in every repository of the planner apps: carry a
+# change to the others.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: done-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  done:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The text is given as a value, never put into a command.
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      BASE: ${{ github.event.pull_request.base.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request's own commits, not GitHub's merge of them.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The definition of done
+        run: node scripts/check-done.mjs "origin/$BASE"
+      - name: No secret in the text
+        if: always()
+        run: printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | bash scripts/check-secrets.sh --text

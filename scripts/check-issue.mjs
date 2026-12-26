@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Looks whether an issue says enough to be worked on, and prints what to
+// answer; nothing if all is there. A fault needs "What happens", "Where" and
+// "How to see it again"; a task "What", "Why" and "Done when": as headings
+// or in bold, as the templates have them.
+//
+//   ISSUE_TITLE=… ISSUE_BODY=… node scripts/check-issue.mjs
+//
+// This file is the same in every repository of the planner apps: carry a
+// change to the others. Its test is where the originals are.
+import { personalIn } from './personal.mjs';
+
+const { ISSUE_TITLE: title = '', ISSUE_BODY: body = '' } = process.env;
+const FAULT = { 'What happens': /^what happen(s|ed)$/, Where: /^where$/, 'How to see it again': /^how to see it again$/ };
+const TASK = { What: /^what$/, Why: /^why$/, 'Done when': /^done when$/ };
+
+// Label → what stands under it.
+const parts = new Map();
+const known = (name) => [...Object.values(FAULT), ...Object.values(TASK)].some((k) => k.test(name));
+let label = null;
+let level = 0;
+for (const line of body.replace(/<!--[\s\S]*?(-->|$)/g, '').split(/\r?\n/)) {
+  const start = line.match(/^#{1,6}\s+(.+?)\s*:?\s*$/) ?? line.match(/^\s*\*\*(.+?):?\*\*:?(.*)$/);
+  const name = start?.[1].replace(/:$/, '').trim().toLowerCase();
+  const depth = line.match(/^#+/)?.[0].length ?? 7;
+  // A smaller heading, or other words in bold, belong to the part above.
+  if (start && (known(name) || depth <= level)) {
+    label = name;
+    level = depth === 7 ? 0 : depth;
+    parts.set(label, start[2] ?? '');
+  } else if (label !== null) parts.set(label, `${parts.get(label)}\n${line}`);
+}
+const missing = (kind) => Object.entries(kind).filter(([, name]) => ![...parts].some(([l, text]) => name.test(l) && /[\p{L}\p{N}]{2}/u.test(text))).map(([name]) => name);
+
+const fault = missing(FAULT);
+const task = missing(TASK);
+const list = (names) => names.map((n) => `**${n}**`).join(', ');
+const answer = [];
+if (fault.length && task.length) {
+  if (fault.length === 3 && task.length === 3) answer.push(`This issue cannot be worked on yet. A fault says ${list(Object.keys(FAULT))}; a task says ${list(Object.keys(TASK))}. Each is a heading with a few words under it.`);
+  else answer.push(`This issue is not complete yet. Missing: ${list(fault.length <= task.length ? fault : task)}. Each is a heading with a few words under it.`);
+}
+const personal = personalIn(`${title}\n${body}`);
+if (personal.length) answer.push(`It seems to hold personal information (${personal.join(', ')}). Please take it out, and delete the old version too: "edited" above the text → the version → Delete revision.`);
+if (answer.length) console.log(answer.join('\n\n'));
