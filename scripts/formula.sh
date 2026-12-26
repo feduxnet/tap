@@ -77,6 +77,8 @@ $linux_amd64
       ${p}_DATA_DIR=#{var}/$planner
       ${p}_TLS_CERT=#{etc}/$planner/tls/fullchain.pem
       ${p}_TLS_KEY=#{etc}/$planner/tls/privkey.pem
+      # The apps find the server in the home network without a name service.
+      ${p}_BONJOUR=1
     SETTINGS
     settings.chmod 0600
   end
