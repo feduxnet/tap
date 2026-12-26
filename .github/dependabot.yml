@@ -1,0 +1,9 @@
+# New versions, once a week, and not before they are a week old: a package that
+# somebody took over is usually found within days. What mends a hole comes at
+# once, if security updates are switched on (Settings → Advanced Security).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

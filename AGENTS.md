@@ -6,6 +6,12 @@ This repository is what a family installs the planner apps from: Homebrew and ap
 - **How to install is in the planners' help, and only there.** Link to it; describe no steps here. What changes a command there (a name, an address, the key) changes the help too, in German and English.
 - Before you hand over: `scripts/test.sh`.
 
+## Definition of done
+
+- **Before you start any change, and again before you open or update its pull request,** read [`.claude/skills/definition-of-done/SKILL.md`](.claude/skills/definition-of-done/SKILL.md) (in Claude Code: the skill `definition-of-done`). It names the skill for each stage: design, a plan before the first file is changed, test-driven building, checking, review, and an adversarial review by an agent that did not build it.
+- **`main` changes only by pull request.** The check `done` holds its text to that list and looks for personal information and secrets in its commits and its text; the workflow `issues` looks at new issues. What this repository asks for is in `done.json`.
+- The skill, `scripts/check-done.mjs`, `scripts/check-issue.mjs`, `scripts/personal.mjs`, the issue templates and the workflows `done` and `issues` are the same files in every repository of the planner apps: carry a change to the others.
+
 ## Faults found on the way
 
 - **Write every fault down** as an issue in the repository it is in, as soon as it is found: what happens, where, how to see it again. Look first whether it is there already.

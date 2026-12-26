@@ -8,6 +8,8 @@
   },
   "notTranslated": {
     "AGENTS.md": "Instructions for coding agents, which work in English",
-    "CLAUDE.md": "Instructions for coding agents, which work in English"
+    "CLAUDE.md": "Instructions for coding agents, which work in English",
+    ".claude/": "Skills for coding agents, which work in English",
+    ".github/": "Forms for issues and pull requests, which are written in English"
   }
 }

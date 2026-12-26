@@ -72,3 +72,5 @@ scripts/test.sh
 braucht `dpkg-deb`, `dpkg-scanpackages` (Paket `dpkg-dev`), `gpg`, `apt-get`, `zip`, `unzip` und `ruby` und ändert nichts außerhalb eines temporären Ordners. Der Workflow [`check`](.github/workflows/check.yml) führt es bei jedem Pull Request aus.
 
 `scripts/check-secrets.sh` durchsucht jeden Commit nach Schlüsseln, Tokens und Passwörtern, mit Betterleaks und gitleaks. Derselbe Workflow führt es aus. Den Branch `apt`, den der Workflow `publish` schreibt, sieht es sich nicht an.
+
+Jeder Pull Request muss die Definition of Done erfüllen, [`.claude/skills/definition-of-done/SKILL.md`](.claude/skills/definition-of-done/SKILL.md): Der Workflow `done` liest seinen Text und sucht nach persönlichen Angaben und Geheimnissen, der Workflow `issues` sieht nach, ob ein neues Issue genug sagt. Was dieses Repository verlangt, steht in [`done.json`](done.json).

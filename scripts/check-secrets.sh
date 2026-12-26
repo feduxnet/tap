@@ -5,6 +5,8 @@
 # cannot do its work.
 #
 #   scripts/check-secrets.sh
+#   scripts/check-secrets.sh --text   what comes in on standard input instead,
+#                                     such as the text of a pull request
 #
 # Found something real? Revoke it first: taking it out of the files leaves it
 # in the history. A made-up value goes on two lists, with a word on what it is:
@@ -37,7 +39,13 @@ case "$(uname -s)-$(uname -m)" in
 esac
 
 cd "$(git rev-parse --show-toplevel)"
-if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+text=false
+case "${1:-}" in
+  --text) text=true ;;
+  "") ;;
+  *) echo "usage: scripts/check-secrets.sh [--text]" >&2; exit 2 ;;
+esac
+if [ "$text" = false ] && [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   echo "the history is cut off, so it cannot be checked: git fetch --unshallow (in CI: fetch-depth: 0)" >&2
   exit 1
 fi
@@ -62,17 +70,27 @@ fetch gitleaks "$gitleaks_version" "$gitleaks_sum"
 # What is found is never printed (--redact): the logs of a public repository are public.
 failed=0
 
+if [ "$text" = true ]; then cat > "$tools/text"; fi
+
 echo "== Betterleaks $betterleaks_version"
 ignore=()
 if [ -f .betterleaksignore ]; then ignore=(--ignore-file .betterleaksignore); fi
-"$tools/betterleaks" git . --revision HEAD --include merges,commit-messages \
-  --redact --no-banner --no-color ${ignore[@]+"${ignore[@]}"} || failed=1
+if [ "$text" = true ]; then
+  "$tools/betterleaks" stdin --redact --no-banner --no-color ${ignore[@]+"${ignore[@]}"} < "$tools/text" || failed=1
+else
+  "$tools/betterleaks" git . --revision HEAD --include merges,commit-messages \
+    --redact --no-banner --no-color ${ignore[@]+"${ignore[@]}"} || failed=1
+fi
 
 echo "== gitleaks $gitleaks_version"
 config=()
 if [ -f .gitleaks.toml ]; then config=(--config .gitleaks.toml); fi
-"$tools/gitleaks" git . --log-opts="--full-history HEAD" \
-  --redact --verbose --no-banner --no-color ${config[@]+"${config[@]}"} || failed=1
+if [ "$text" = true ]; then
+  "$tools/gitleaks" stdin --redact --verbose --no-banner --no-color ${config[@]+"${config[@]}"} < "$tools/text" || failed=1
+else
+  "$tools/gitleaks" git . --log-opts="--full-history HEAD" \
+    --redact --verbose --no-banner --no-color ${config[@]+"${config[@]}"} || failed=1
+fi
 
 if [ "$failed" != 0 ]; then
   echo "A secret was found, or a scanner failed: see above. What to do is at the top of scripts/check-secrets.sh." >&2
