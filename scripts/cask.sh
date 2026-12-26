@@ -47,8 +47,10 @@ cask "$planner-app" do
     The app is not signed with an Apple developer's name, so macOS does not
     open it by itself. To allow this one app:
       xattr -dr com.apple.quarantine "#{appdir}/$app"
-    This version's release:
+    What changed in this version:
       $releases/tag/$planner-v$version
+    How to set it up (asks you to sign in with GitHub):
+      https://feduxnet.github.io/$planner-docs/en/people-and-devices/install-the-mac-app/
   CAVEATS
 end
 RUBY

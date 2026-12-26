@@ -141,7 +141,9 @@ for (const [file, first] of Object.entries(documents)) {
     else original.commands.forEach((c, i) => { if (c !== page.commands[i]) problems.push(`${own}: code block ${i + 1} with commands differs from ${file}`); });
     const missing = [...original.code].filter((c) => !page.code.has(c) && ![...page.code].some((p) => plain(p) === plain(c)));
     if (missing.length) problems.push(`${own}: not in it as code, but in ${file}: ${missing.slice(0, 8).map((c) => `\`${c}\``).join(', ')}${missing.length > 8 ? ` and ${missing.length - 8} more` : ''}`);
-    const targets = (p) => p.links.map((l) => plain(l.split('#')[0])).filter((l) => !codes.some((c) => l === basename(inLanguage(file, c, first)))).sort();
+    // A page of a site that has a folder for each language, such as the help, is the same page in all of them.
+    const samePage = (l) => plain(outside(l) ? l.split('/').filter((part) => !codes.includes(part)).join('/') : l);
+    const targets = (p) => p.links.map((l) => samePage(l.split('#')[0])).filter((l) => !codes.some((c) => l === basename(inLanguage(file, c, first)))).sort();
     if (!same(targets(original), targets(page))) {
       const [a, b] = [targets(original), targets(page)];
       problems.push(`${own}: other links than ${file}: ${[...a.filter((l) => !b.includes(l)).map((l) => `without ${l}`), ...b.filter((l) => !a.includes(l)).map((l) => `with ${l}`)].join(', ') || 'one of them more often'}`);
