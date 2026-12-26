@@ -14,4 +14,8 @@ Skills in building:
 Skills in checking:
 Skills in review:
 Adversarial review:
+Work of others:
+Decisions:
+<!-- Only if a library, an image or an action is new or raised; otherwise delete the line. -->
+Libraries:
 Developer documentation:

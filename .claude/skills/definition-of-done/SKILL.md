@@ -9,6 +9,27 @@ A change is done when every row below is, and the pull request says so. The chec
 
 **`main` changes only by pull request.** No push to it, no merge that the owner did not ask for, no release from another branch.
 
+## First: what did others do?
+
+You are not alone here. Other agents work at the same time, and yesterday's rules may not be today's. **Before the design, and again before you hand over:**
+
+```sh
+git fetch origin main && node scripts/work-of-others.mjs
+```
+
+It lists what `main` got since your branch left it (rules, build, new functions), what was merged in the last two weeks, and the open pull requests in all repositories, those at your files first. Read the titles for the same purpose in other words: git finds only the same lines. Then:
+
+| You see | Do |
+| --- | --- |
+| New rules or a new build on `main` | Merge `main`, read them, follow them. The check `done` is red until then |
+| A function that does what you need | Use it. Before you write one, search for it by its purpose, here, in the twin and in the foundation: `git grep -i -n 'days\|between'` |
+| An open pull request for the same purpose | Build on it, or leave the part to it. Say in both pull requests which one goes first |
+| An open pull request at the same files, for something else | Keep your change small there; say which one goes first |
+
+If both sides give way, both lose their part: whoever came second follows what the first has published now, and says so there.
+
+Line in the pull request: `Work of others:` with the numbers and what follows from them, or `not needed, because …` with what you looked at.
+
 ## The stages
 
 Load the skill at the start of its stage. Where a skill is not installed, do what the row says and write `not needed, because …` with that reason. Where a skill waits for an approval and nobody can answer, write the choice and its reason into the plan and the pull request, and go on: the owner approves by merging.
@@ -34,6 +55,7 @@ Something new (`Version: minor` or `major`) has a plan and tests first, without 
 | Help pages, by a pull request in the `…-docs` repository | A person of the family, or who runs the server, sees or does something differently | `User documentation: feduxnet/…-docs#12` |
 | Developer documentation | Other developers have to do or know something: a call, a command, a setting, a rule, the twin app | `Developer documentation:` the files, and what they have to do |
 | The architecture | An app's or the foundation's version is not `none` | `Architecture:` the chapter it fits or that was changed |
+| Libraries: up to date, free of known holes and of malware | A list of libraries, an image or an action changes | `Libraries:` each new or raised one: what for, why the code cannot do it itself, its licence, who keeps it, since when; it runs nothing when it is installed. Take no version younger than a week, unless it mends a hole. Actions and images by their checksum |
 | A look at the design | A screen, a page or the look changes | `Design check:` as the design system's `GUIDE.md` asks before handing over |
 
 Where nothing is needed, write `not needed, because …`. The reason names a fact about this change ("no screen, call or setting changed"), not about the time there was.
@@ -68,6 +90,7 @@ Skills in building: `superpowers:test-driven-development`
 Skills in checking: `simplify`, `superpowers:verification-before-completion`
 Skills in review: `code-review`, two findings, both mended
 Adversarial review: a fresh agent; found that an empty list crashed, mended with a test
+Work of others: #58 brings `daysBetween`, used here; #61 is at the same screen and goes first
 Decisions: E14, the freezer's list is a list of its own, docs/arc42/arc42.md, chapter 9
 Version: minor
 Architecture: fits P4 in chapter 6; the picture and its text are changed
@@ -83,5 +106,6 @@ Developer documentation: not needed, because no call, setting or command changed
 | "It is urgent" / "It is one line" | The same rows; a small change has small answers |
 | "The check is green, so it is done" | The check reads words. Do what they say |
 | "I reviewed it myself" | That is stage 5. Stage 6 is somebody who did not build it |
+| "Nobody else is working on this" | Run the list. It takes seconds |
 | "The documentation follows later" | Open its pull request now and name it |
 | "I tested it afterwards" | Then take the code out, see the test fail, and put it back |

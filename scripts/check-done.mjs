@@ -26,6 +26,7 @@
 // change to the others. Its test is where the originals are.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { BUILD, LIBRARIES, RULES, isOne } from './kinds.mjs';
 import { personalIn } from './personal.mjs';
 
 const base = process.argv[2];
@@ -74,6 +75,7 @@ line('Skills in checking', '`superpowers:verification-before-completion`', skill
 line('Skills in review', '`code-review`', skill);
 line('Adversarial review', 'who tried to break it, what was found, what became of it', words, !released);
 line('Decisions', 'the number of each decision and where it is written down', words);
+line('Work of others', 'which of their changes and open pull requests touch this one, and what follows', words);
 line('Developer documentation', 'the documents that say what other developers have to do or know', words);
 if (asked.architecture && released) line('Architecture', 'the chapter it fits or changes', words);
 if (asked.userDocumentation && released) {
@@ -86,13 +88,35 @@ if ((asked.screens ?? []).some((pattern) => changed.some((file) => new RegExp(pa
   line('Design check', 'Mono and Colour, light and dark, 390 and 1280 wide; what could not be checked', words, false);
 }
 
-// ---- The note for the changelog ----
+if (changed.some((file) => isOne(LIBRARIES, file))) {
+  line('Libraries', 'each new or raised one, what it is for, its licence, who keeps it, and whether it runs anything when it is installed', words);
+}
+
+// A tag can be moved to something else, a commit cannot.
+for (const file of git('ls-files', '.github/workflows').split('\n').filter(Boolean)) {
+  for (const [, uses] of readFileSync(file, 'utf8').matchAll(/^\s*(?:-\s*)?uses:\s*["']?([^\s"'#]+)/gm)) {
+    if (!uses.startsWith('./') && !/@(sha256:)?[0-9a-f]{40,64}$/.test(uses)) problems.push(`${file}: name "${uses}" by its commit, with the version behind it: uses: owner/name@<40 signs> # v1.2.3`);
+  }
+}
+
+// ---- What main got in the meantime ----
+
+// New rules and a new build are for this change too. What only raises a
+// library or an action is not one of them: those come too often.
+const newer = new Set();
+for (const commit of git('log', '--no-merges', '--name-only', '--format=%x00%ae', `HEAD..${base}`).split('\0').slice(1)) {
+  const [by, ...files] = commit.split('\n').filter(Boolean);
+  if (!by.includes('dependabot[bot]')) for (const f of files) if (isOne(RULES, f) || isOne(BUILD, f)) newer.add(f);
+}
+if (newer.size) problems.push(`main has new rules or a new build that this branch lacks: ${[...newer].slice(0, 10).join(', ')}${newer.size > 10 ? ` and ${newer.size - 10} more` : ''}. Merge main, read them, and follow them (node scripts/work-of-others.mjs).`);
+
+// ---- The note on what changed ----
 
 if (asked.notes && version) {
   const LEVELS = ['patch', 'minor', 'major'];
   const notes = git('diff', '--name-only', '--diff-filter=AMR', `${base}...HEAD`, '--', 'changes/').split('\n').filter((f) => f.endsWith('.md') && f !== 'changes/README.md');
   const highest = Math.max(-1, ...notes.map((f) => LEVELS.indexOf(readFileSync(f, 'utf8').match(/^version:\s*(\w+)/m)?.[1])));
-  if (released && !notes.length) problems.push('What is released needs a note for the changelog: a file in changes/ (see changes/README.md).');
+  if (released && !notes.length) problems.push('What is released needs a note on what changed: a file in changes/ (see changes/README.md).');
   else if (notes.length && LEVELS[highest] !== version) problems.push(`The text says "Version: ${version}", the notes in changes/ say ${LEVELS[highest] ?? 'no known version'}.`);
 }
 
