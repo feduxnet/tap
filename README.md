@@ -8,7 +8,7 @@ What a family installs of the planner apps, the holiday planner and the meal pla
 | The apt repository | The branch `apt`, signed. |
 | The files themselves | The releases of [`feduxnet/apps-releases`](https://github.com/feduxnet/apps-releases/releases) |
 
-The workflow [`publish`](.github/workflows/publish.yml) writes both. A planner's release workflow starts it with the event `release` (`repository_dispatch`) once its files are published. It can also be started by hand (Actions → publish → Run workflow), for instance after a run that failed: it always reads the releases as they are and can run again without harm.
+The workflow [`publish`](.github/workflows/publish.yml) writes both: the branch `apt` at once, the formulas and casks as a pull request from the branch `homebrew`. **Homebrew offers a new version only after that pull request is merged.** Compare its versions and checksums with the release first. If the workflow may not open it (Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*), its run shows a link to open it by hand. A planner's release workflow starts it with the event `release` (`repository_dispatch`) once its files are published. It can also be started by hand (Actions → publish → Run workflow), for instance after a run that failed: it always reads the releases as they are and can run again without harm.
 
 **What was tried:** the workflow ran for the releases `v0.1.2` of both planners, and `apt` read the signed list from GitHub and fetched a package. The scripts are tried by `scripts/test.sh`, with made-up releases. Not tried: installing with `brew`, and a Mac.
 

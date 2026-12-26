@@ -8,7 +8,8 @@ name: publish
 #         versions, and their list, signed with the key in the secret
 #         APT_GPG_PRIVATE_KEY. Without the secret the job fails and the
 #         branch stays as it was.
-#   brew  Formula/ and Casks/ on main: each planner's newest version.
+#   brew  Formula/ and Casks/, each planner's newest version, as a pull
+#         request from the branch "homebrew". Homebrew sees it once merged.
 #
 # Started by hand, or by a release: the release workflow of a planner sends
 # the event "release" (repository_dispatch) once its files are published. A
@@ -95,6 +96,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,12 +110,25 @@ jobs:
           for f in Formula/*.rb Casks/*.rb; do
             [ ! -e "$f" ] || ruby -c "$f" > /dev/null
           done
-      # Homebrew looks for them on main.
-      - name: Commit them to main
+      # Homebrew looks for them on main, which takes changes only by pull
+      # request: whoever merges it decides what "brew upgrade" installs. The
+      # branch "homebrew" is written over each time, so there is one open
+      # pull request at most, with the newest versions.
+      - name: Offer them as a pull request
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           for d in Formula Casks; do [ ! -d "$d" ] || git add "$d"; done
           if git diff --cached --quiet; then echo "nothing new for Homebrew"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message "The Homebrew formulas and casks of the newest releases"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          title="The Homebrew formulas and casks of the newest releases"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet --message "$title"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/homebrew
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:homebrew" --jq '.[0].html_url // ""')
+          if [ -n "$open" ]; then
+            echo "::notice::Merge $open to offer the new versions to Homebrew."
+          elif url=$(gh pr create --base main --head homebrew --title "$title" --body "Written by the workflow \`publish\`. Before you merge, compare the versions and checksums with the releases of feduxnet/apps-releases: once merged, Homebrew installs them."); then
+            echo "::notice::Merge $url to offer the new versions to Homebrew."
+          else
+            # GitHub Actions may open pull requests only if the settings allow it.
+            echo "::warning::Open the pull request by hand: https://github.com/$GITHUB_REPOSITORY/compare/main...homebrew?expand=1"
+          fi
