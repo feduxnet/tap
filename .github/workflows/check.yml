@@ -2,11 +2,17 @@ name: check
 
 # Tries the scripts for apt and Homebrew: scripts/test.sh.
 # Looks for secrets in every commit: scripts/check-secrets.sh.
+#
+# Runs for every pull request and every push to main. For the pull request
+# with the Homebrew files the workflow "publish" starts it (workflow_dispatch):
+# GitHub holds back what a pull request of its own token would start, until
+# somebody approves it.
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
