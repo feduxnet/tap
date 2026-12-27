@@ -1,0 +1,55 @@
+name: issues
+
+# Looks at every new or edited issue: does it say enough to be worked on, and
+# nothing personal (scripts/check-issue.mjs). If not, it gets the label
+# "needs-details" and one comment that says what is missing; once it is
+# complete, the label goes. An issue is never closed by this.
+#
+# It runs main's copy of the script. The issue's text is written by anyone:
+# the script reads it from the event, so that it is neither put into a command
+# nor shown in the run's log.
+#
+# This file is the same in every repository of the planner apps: carry a
+# change to the others.
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions: {}
+
+concurrency:
+  group: issues-${{ github.event.issue.number }}
+
+jobs:
+  look:
+    # What a workflow writes, such as the nightly fuzzing, has its own form.
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Does it say what is needed?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: repos/${{ github.repository }}/issues/${{ github.event.issue.number }}
+        run: |
+          answer="$(node scripts/check-issue.mjs)"
+          # As it is now, not as it was when the event came: another run may have been before this one.
+          labelled="$(gh api "$ISSUE/labels" --jq 'any(.[]; .name == "needs-details")')"
+          if [ -z "$answer" ]; then
+            echo "complete"
+            if [ "$labelled" = true ]; then gh api -X DELETE "$ISSUE/labels/needs-details" > /dev/null; fi
+            exit 0
+          fi
+          printf '%s\n' "$answer"
+          # The comment comes once, with the label; an edit that leaves something out gets no second one.
+          if [ "$labelled" != true ]; then
+            gh api -X POST "$ISSUE/labels" -f 'labels[]=needs-details' > /dev/null
+            gh api -X POST "$ISSUE/comments" -f body="$answer" > /dev/null
+          fi
