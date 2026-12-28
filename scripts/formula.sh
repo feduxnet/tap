@@ -15,7 +15,7 @@ planner=$1; version=$2; sums=$3
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "formula.sh: $version is no version like 1.2.3" >&2; exit 2; }
 # fixed: the settings no app can change, only this machine.
 fixed="listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"
-listen=""; service_environment=""
+listen=""; discovery=""; service_environment=""
 case "$planner" in
   holiday-planner) class=HolidayPlanner; desc="family's holiday planner"; port=8443; host=packing.example.org ;;
   meal-planner)
@@ -24,6 +24,9 @@ case "$planner" in
     fixed="$fixed,ai-command,recipe-sites"
     # The server's own port is 8443, the holiday planner's.
     listen=" listen=:$port"
+    # The setting is off unless set; a new installation is to be found in the
+    # home network.
+    discovery=" find-in-home-network=on"
     # sbx, which runs the AI, is in Homebrew's folders: a service has no PATH
     # that leads there.
     service_environment=$'\n    environment_variables PATH: std_service_path_env'
@@ -94,7 +97,7 @@ cat <<RUBY
   def caveats
     <<~CAVEATS
       Set the server up, with your own name and its certificate:
-        $planner settings set public-address=$host:$port$listen certificate=FILE certificate-key=FILE
+        $planner settings set public-address=$host:$port$listen certificate=FILE certificate-key=FILE$discovery
       Then start it with: brew services start $planner
       This version's release:
         $releases/tag/$planner-v$version

@@ -126,8 +126,8 @@ name="the meal planner's service finds what Homebrew installed, as sbx for the A
 check grep -qxF '    environment_variables PATH: std_service_path_env' "$mp"
 name="the holiday planner's service gets no environment: it starts nothing"
 check bash -c "! grep -q 'environment_variables' '$hp'"
-name="the meal planner's first settings name its own port, beside the holiday planner's"
-check grep -qxF '        meal-planner settings set public-address=meals.example.org:8444 listen=:8444 certificate=FILE certificate-key=FILE' "$mp"
+name="the meal planner's first settings name its own port, and have it found in the home network"
+check grep -qxF '        meal-planner settings set public-address=meals.example.org:8444 listen=:8444 certificate=FILE certificate-key=FILE find-in-home-network=on' "$mp"
 name="the holiday planner's first settings leave the port at the usual one"
 check grep -qxF '        holiday-planner settings set public-address=packing.example.org:8443 certificate=FILE certificate-key=FILE' "$hp"
 
