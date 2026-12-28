@@ -128,8 +128,8 @@ name="the holiday planner's service gets no environment: it starts nothing"
 check bash -c "! grep -q 'environment_variables' '$hp'"
 name="the meal planner's first settings name its own port, and have it found in the home network"
 check grep -qxF '        meal-planner settings set public-address=meals.example.org:8444 listen=:8444 certificate=FILE certificate-key=FILE find-in-home-network=on' "$mp"
-name="the holiday planner's first settings leave the port at the usual one"
-check grep -qxF '        holiday-planner settings set public-address=packing.example.org:8443 certificate=FILE certificate-key=FILE' "$hp"
+name="the holiday planner's first settings leave the port at the usual one, and have it found in the home network"
+check grep -qxF '        holiday-planner settings set public-address=packing.example.org:8443 certificate=FILE certificate-key=FILE find-in-home-network=on' "$hp"
 
 cp "$t/tap/Casks/meal-planner-app.rb" "$t/cask.before"
 release meal-planner 1.1.0

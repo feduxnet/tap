@@ -72,6 +72,7 @@ if (asked.version && !version) problems.push('The text needs a line "Version: ma
 const released = version !== '' && version !== 'none';
 const isNew = version === 'major' || version === 'minor';
 
+line('Issue', 'Closes #12', (v) => /^((closes|fixes|part of) )?([\w.-]+\/[\w.-]+)?#[1-9]\d*\b|^((closes|fixes|part of) )?https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/[1-9]/i.test(v), !isNew);
 line('Skills in design', '`superpowers:brainstorming`', skill);
 line('Skills in planning', '`superpowers:writing-plans`', skill, !isNew);
 line('Skills in building', '`superpowers:test-driven-development`', skill, !isNew);
