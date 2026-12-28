@@ -19,3 +19,4 @@ Decisions:
 <!-- Only if a library, an image or an action is new or raised; otherwise delete the line. -->
 Libraries:
 Developer documentation:
+Agent session:

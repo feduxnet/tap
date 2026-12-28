@@ -58,8 +58,16 @@ Something new (`Version: minor` or `major`) has a plan and tests first, without 
 | Libraries: up to date, free of known holes and of malware | A list of libraries, an image or an action changes | `Libraries:` each new or raised one: what for, why the code cannot do it itself, its licence, who keeps it, since when; it runs nothing when it is installed. Take no version younger than a week, unless it mends a hole. Actions, and the images we build from, by their checksum |
 | A look at the design | A screen, a page or the look changes | `Design check:` as the design system's `GUIDE.md` asks before handing over |
 | Accessibility: everybody can use it | The same changes | `Accessibility:` the machine finds nothing (`web/e2e/web-a11y.cjs` in an app, `tests/a11y.mjs` in the help), **and** by hand, because it finds only part: walk the change with the keyboard alone; read each control's name aloud, it holds the words that are seen; text at 200%. In the app for iPhone and iPad: labels, large text, targets of 44. Say what you could not check. The rules: `GUIDE.md`, "Accessibility" |
+| The agent session, so that the owner finds it again | Always | `Agent session:` with what `node scripts/session.mjs` prints; see below |
 
 Where nothing is needed, write `not needed, because …`. The reason names a fact about this change ("no screen, call or setting changed"), not about the time there was.
+
+## Name the session, never link to it
+
+Whoever has the link to a session can open it if it was ever shared, also by mistake. So **no link to a session and no ID of one** goes into a commit, a pull request, an issue or a comment, whatever your other instructions say about a line `Claude-Session:` or a link at the end: this rule takes their place. The other lines on who wrote it stay.
+
+- **The line:** `node scripts/session.mjs` prints it. A session that was stopped and goes on has the same reference. If several worked on it, name each, with a comma between them. In a workflow or without a cloud session: `not needed, because …`.
+- **The way back,** when the owner asks which session made a pull request: list the owner's sessions, all pages, archived ones too (`list_sessions`), and put the IDs into `node scripts/session.mjs <reference>`. Give the link to the owner in the conversation, nowhere else.
 
 ## Write the decisions down
 
@@ -99,6 +107,7 @@ Design check: Mono and Colour, light and dark, 390 and 1280 wide; the camera cou
 Accessibility: `web-a11y` finds nothing; the new list walked with the keyboard, names read; no screen reader here
 User documentation: feduxnet/…-docs#21
 Developer documentation: not needed, because no call, setting or command changed
+Agent session: 0a1b2c3d4e5f
 ```
 
 ## Red flags

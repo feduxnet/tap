@@ -20,7 +20,11 @@ function isIban(text) {
   return rest === 1;
 }
 
+/** Whoever has it can open the session if that was ever shared: scripts/session.mjs gives a reference instead. */
+export const SESSION = 'a link to an agent session, or its ID';
+
 const KINDS = [
+  [SESSION, /(?:cse|session)_0[0-9A-Za-z]{20,}/g, () => true],
   ['an email address', /(?<![a-z0-9._%+-]|:\/\/|:\/\/[^\s/@]{1,60}:)[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}/gi, (v) => !NOBODY.test(v)],
   ['a phone number', /(?<![\w+/=.])\+[1-9][\d ()/-]{7,20}\d(?![\w+/=])/g, (v) => /^\d{9,15}$/.test(v.replace(/\D/g, ''))],
   // As it is written in Germany, with a zero first: 0nnn nnnnnnn, 0nn/nnnnnnn.
