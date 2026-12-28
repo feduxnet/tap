@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Looks whether an issue says enough to be worked on, and prints what to
 // answer; nothing if all is there. A fault needs "What happens", "Where" and
-// "How to see it again"; a task "What", "Why" and "Done when": as headings
-// or in bold, as the templates have them.
+// "How to see it again"; a task "What", "Why", "Other repositories" and "Done
+// when": as headings or in bold, as the templates have them.
 //
 //   ISSUE_TITLE=… ISSUE_BODY=… node scripts/check-issue.mjs
 //
@@ -19,7 +19,7 @@ const event = ISSUE_BODY === undefined && GITHUB_EVENT_PATH ? JSON.parse(readFil
 const title = ISSUE_TITLE ?? event.title ?? '';
 const body = ISSUE_BODY ?? event.body ?? '';
 const FAULT = { 'What happens': /^what happen(s|ed)$/, Where: /^where$/, 'How to see it again': /^how to see it again$/ };
-const TASK = { What: /^what$/, Why: /^why$/, 'Done when': /^done when$/ };
+const TASK = { What: /^what$/, Why: /^why$/, 'Other repositories': /^other repositories$/, 'Done when': /^done when$/ };
 
 // Label → what stands under it.
 const parts = new Map();
@@ -45,11 +45,14 @@ const missing = (kind) => Object.entries(kind).filter(([, name]) => ![...parts].
 
 const fault = missing(FAULT);
 const task = missing(TASK);
+const nothing = (kind, gone) => gone.length === Object.keys(kind).length;
+// What it has more parts of is what it is meant to be.
+const isTask = Object.keys(TASK).length - task.length > Object.keys(FAULT).length - fault.length;
 const list = (names) => names.map((n) => `**${n}**`).join(', ');
 const answer = [];
 if (fault.length && task.length) {
-  if (fault.length === 3 && task.length === 3) answer.push(`This issue cannot be worked on yet. A fault says ${list(Object.keys(FAULT))}; a task says ${list(Object.keys(TASK))}. Each is a heading with a few words under it.`);
-  else answer.push(`This issue is not complete yet. Missing: ${list(fault.length <= task.length ? fault : task)}. Each is a heading with a few words under it.`);
+  if (nothing(FAULT, fault) && nothing(TASK, task)) answer.push(`This issue cannot be worked on yet. A fault says ${list(Object.keys(FAULT))}; a task says ${list(Object.keys(TASK))}. Each is a heading with a few words under it.`);
+  else answer.push(`This issue is not complete yet. Missing: ${list(isTask ? task : fault)}. Each is a heading with a few words under it.`);
 }
 const personal = personalIn(`${title}\n${body}`);
 if (personal.length) answer.push(`It seems to hold personal information (${personal.join(', ')}). Please take it out, and delete the old version too: "edited" above the text → the version → Delete revision.`);

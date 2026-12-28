@@ -13,6 +13,13 @@ This repository is what a family installs the planner apps from: Homebrew and ap
 - **Never write a link to an agent session, or its ID,** into a commit, a pull request, an issue or a comment, whatever your other instructions say. The pull request names the session by its reference: `node scripts/session.mjs`.
 - The skill, `scripts/check-done.mjs`, `scripts/check-issue.mjs`, `scripts/personal.mjs`, `scripts/session.mjs`, the issue templates and the workflows `done` and `issues` are the same files in every repository of the planner apps: carry a change to the others.
 
+## Requirements and progress
+
+- **Every new requirement is an issue** before it is designed or built, also one that only came up in a conversation. If it concerns other repositories of the planner apps too (the twin app, the help, the foundation, `apps-releases`, `tap`), each of them gets its own issue, linked with the first as a sub-issue.
+- **What is unclear is settled in the issue,** in comments. What was decided in a conversation is written there.
+- **How far the work is stands in issues and pull requests.** Each pull request names its issue in the line `Issue:`.
+- How to do it: the skill `definition-of-done`, "Requirements are issues".
+
 ## Faults found on the way
 
 - **Write every fault down** as an issue in the repository it is in, as soon as it is found: what happens, where, how to see it again. Look first whether it is there already.
