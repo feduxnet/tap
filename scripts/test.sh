@@ -115,6 +115,8 @@ name="the holiday planner's service starts the server itself and names what an a
 check grep -qxF '    run [opt_bin/"holiday-planner", "--read-only-settings", "listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"]' "$hp"
 name="the holiday planner's formula writes no settings and knows no variable"
 check bash -c "! grep -qE 'HP_|\\.env|settings\\.write' '$hp'"
+name="the holiday planner's caveats turn on that the apps find the server in the home network"
+check grep -qxF '        holiday-planner settings set public-address=packing.example.org:8443 certificate=FILE certificate-key=FILE find-in-home-network=on' "$hp"
 name="the holiday planner's formula makes the folders of its settings and its data, for the user alone"
 check bash -c "grep -qxF '    [etc/\"holiday-planner\", var/\"holiday-planner\"].each do |folder|' '$hp' && grep -qxF '      folder.chmod 0700' '$hp'"
 name="the meal planner's service says that the server was installed with Homebrew"
