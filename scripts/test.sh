@@ -160,4 +160,32 @@ check refused One.app Two.app
 name="an app whose name would be read as Ruby gives no cask"
 check refused 'bad"; system("id").app'
 
+# The meal planner before 0.3.0 does not know what the formula's service starts
+# it with: its formula stays as it is.
+rule() { # rule HOLIDAY-VERSION MEAL-VERSION: brew.sh over a tap where only these are released
+  : > "$t/brew-assets"
+  release holiday-planner "$1"
+  release meal-planner "$2" Essensplaner.app
+  brew_sh "$t/rule" > "$t/rule.out" 2> "$t/rule.err"
+}
+old="$t/rule/Formula/meal-planner.rb"
+mkdir -p "$t/rule/Formula"; echo "the formula that is there" > "$old"; cp "$old" "$t/formula.before"
+rc=0; rule 0.2.0 0.2.0 || rc=$?
+name="a meal planner 0.2.0 leaves the formula that is there byte for byte, and the run says why"
+check bash -c "[ $rc = 0 ] && cmp '$t/formula.before' '$old' && grep -q '^meal-planner: .*0\\.3\\.0.*left as it is' '$t/rule.err'"
+name="the rest of that run is done: the meal planner's cask"
+check grep -qxF '  version "0.2.0"' "$t/rule/Casks/meal-planner-app.rb"
+name="the holiday planner 0.2.0 is not held back by the meal planner's rule"
+check grep -qxF '  version "0.2.0"' "$t/rule/Formula/holiday-planner.rb"
+rm "$old"
+rc=0; rule 0.2.0 0.2.10 || rc=$?
+name="a meal planner before 0.3.0 with no formula there gets none, and the run says so"
+check bash -c "[ $rc = 0 ] && [ ! -e '$old' ] && grep -q '^meal-planner: .*0\\.3\\.0.*no formula' '$t/rule.err'"
+for v in 0.3.0 0.10.0; do
+  echo "the formula that is there" > "$old"
+  rule 0.2.0 "$v"
+  name="a meal planner $v gets the new formula"
+  check bash -c "grep -qxF '  version \"$v\"' '$old' && grep -q -- '--read-only-settings' '$old'"
+done
+
 exit $failed

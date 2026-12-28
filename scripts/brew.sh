@@ -6,7 +6,9 @@
 #
 # The releases are those of REPOSITORY (feduxnet/apps-releases) with a tag
 # like meal-planner-v1.2.3. A planner without a release is left as it is, and
-# so is the cask when the release holds no app for the Mac.
+# so is the cask when the release holds no app for the Mac. So is the meal
+# planner's formula for a release before 0.3.0: its service starts the server
+# with --read-only-settings, which an older server does not know and stops at.
 #
 # APT_POOL_ASSETS and APT_POOL_FILES stand in for GitHub in the test, as in
 # apt-pool.sh.
@@ -40,8 +42,16 @@ for planner in holiday-planner meal-planner; do
   tag=$planner-v$version
   mkdir -p "$work/$planner" "$dir/Formula" "$dir/Casks"
   fetch "$tag" SHA256SUMS "$work/$planner"
-  # Into the work folder first: a script that refuses must not leave half a file.
-  bash "$here/formula.sh" "$planner" "$version" "$work/$planner/SHA256SUMS" > "$work/$planner.rb"
+  formula=yes
+  if [ "$planner" = meal-planner ] && [ "$(printf '%s\n' "$version" 0.3.0 | sort -V | head -n 1)" != 0.3.0 ]; then
+    formula=
+    kept="no formula is written, and there is none"
+    [ ! -e "$dir/Formula/$planner.rb" ] || kept="the formula is left as it is"
+    echo "$planner: $version is older than 0.3.0, which the formula needs: $kept." >&2
+  else
+    # Into the work folder first: a script that refuses must not leave half a file.
+    bash "$here/formula.sh" "$planner" "$version" "$work/$planner/SHA256SUMS" > "$work/$planner.rb"
+  fi
   zip=$planner-app-mac-arm64.zip
   if awk -F'\t' -v t="$tag" -v n="$zip" '$1 == t && $2 == n { found = 1 } END { exit !found }' "$work/assets"; then
     fetch "$tag" "$zip" "$work/$planner"
@@ -50,6 +60,6 @@ for planner in holiday-planner meal-planner; do
   else
     echo "::warning::$tag holds no app for the Mac: its cask is left as it is."
   fi
-  cp "$work/$planner.rb" "$dir/Formula/"
+  [ -z "$formula" ] || cp "$work/$planner.rb" "$dir/Formula/"
   echo "$planner: $version"
 done
