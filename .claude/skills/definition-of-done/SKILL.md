@@ -15,7 +15,7 @@ A conversation is forgotten, an issue is not. **Before you design or build somet
 
 1. **Write it** in the repository where most of the work is: "What", "Why", "Other repositories", "Done when". A requirement that both apps share begins in the foundation.
 2. **Whom else does it concern?** Go through them: the twin app, the help (`…-docs`), the foundation, `apps-releases`, `tap`. Name each one under "Other repositories", or write `none`.
-3. **Each of them gets its own issue,** with what is to do there and `Part of feduxnet/<repository>#<number>` at its top, and becomes a sub-issue of the first. GitHub then shows each in the other, with the progress:
+3. **Each of them gets its own issue** in the same form: `Part of feduxnet/<repository>#<number>` at its top, what is to do there, and under "Other repositories" `see feduxnet/<repository>#<number>`. It becomes a sub-issue of the first. GitHub then shows each in the other, with the progress:
 
 ```sh
 id=$(gh api repos/feduxnet/<other>/issues/<its number> --jq .id)
@@ -23,9 +23,9 @@ gh api -X POST repos/feduxnet/<first>/issues/<number>/sub_issues -F sub_issue_id
 ```
 
 - **What is unclear is settled in the first issue.** Ask there, in a comment, and point to it in the conversation. What is said in the conversation all the same, you write into the issue: the answer and its reason.
-- **How far it is stands in issues and pull requests,** not only in the conversation: open the pull request early, as a draft; when you stop, or something is left over or blocked, say so in a comment on the issue. A change of an issue's text takes its label `approved` away, a comment does not.
-- **The pull request names its issue** in the line `Issue:`, with `Closes #12`. The first issue is closed last: while others of its sub-issues are open, its own pull request says `Part of #12`.
-- `apps-releases` and `tap` are public: write there only what everybody may read.
+- **How far it is stands in issues and pull requests,** not only in the conversation: open the pull request early, as a draft (its check `done` is red until the stages are done: leave their lines empty, never invent them); when you stop, or something is left over or blocked, say so in a comment on the issue. A change of an issue's text takes its label `approved` away, a comment does not.
+- **The pull request names its issue** in the line `Issue:`, with `Closes #12`. The first issue is closed last: while others of its sub-issues are open, its own pull request says `Part of #12`. Whoever closes the last sub-issue closes the first issue too, with a comment.
+- `apps-releases` and `tap` are public: write there only what everybody may read, and so that it makes sense without the linked issue.
 - You cannot reach one of the repositories? Say in the first issue which issue is still missing.
 
 A fault is an issue too, in its own form (below). A mended word or a raised library needs none: `Issue: not needed, because …`.
