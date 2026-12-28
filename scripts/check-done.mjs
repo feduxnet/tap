@@ -27,7 +27,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { BUILD, LIBRARIES, RULES, isOne } from './kinds.mjs';
-import { personalIn } from './personal.mjs';
+import { SESSION, personalIn } from './personal.mjs';
 
 const base = process.argv[2];
 if (!base) throw new Error('the base to compare with is missing, such as origin/main');
@@ -80,6 +80,7 @@ line('Adversarial review', 'who tried to break it, what was found, what became o
 line('Decisions', 'the number of each decision and where it is written down', words);
 line('Work of others', 'which of their changes and open pull requests touch this one, and what follows', words);
 line('Developer documentation', 'the documents that say what other developers have to do or know', words);
+line('Agent session', 'what "node scripts/session.mjs" prints, never a link', (v) => v.split(',').every((one) => /^\s*`?[0-9a-f]{12}`?\s*$/.test(one)));
 if (asked.architecture && released) line('Architecture', 'the chapter it fits or changes', words);
 if (asked.userDocumentation && released) {
   const escaped = asked.userDocumentation.replace(/[.]/g, '\\.');
@@ -133,9 +134,15 @@ if (itsOwnText) problems.length = 0;
 // ---- Personal information ----
 
 const allowed = new Set(existsSync('.personalignore') ? readFileSync('.personalignore', 'utf8').split('\n').filter((l) => /^[0-9a-f]{64}$/.test(l)) : []);
-const look = (where, text) => {
-  for (const kind of personalIn(text, allowed)) problems.push(`${where} holds ${kind}. Every commit counts, also one that a later commit corrects.`);
+const look = (where, text, but) => {
+  for (const kind of personalIn(text, allowed)) {
+    if (kind !== but) problems.push(`${where} holds ${kind}. Every commit counts, also one that a later commit corrects.${kind === SESSION ? ' What to write instead: node scripts/session.mjs. GitHub keeps the old version of a text: "edited" above it → the version → Delete revision.' : ''}`);
+  }
 };
+// Links to sessions were asked for once: the message of a commit that never had
+// the script behind it is older than the rule and stays as it is. Merge main
+// into such a branch; after a rebase its messages count as new.
+const older = (commit) => !git('log', '-1', '--format=%H', commit, '--', 'scripts/session.mjs');
 if (!itsOwnText) {
   look("The pull request's title", title);
   look("The pull request's text", body);
@@ -143,7 +150,7 @@ if (!itsOwnText) {
 for (const commit of git('log', '--format=%H', `${base}..HEAD`).split('\n').filter(Boolean)) {
   const short = commit.slice(0, 8);
   look(`The author of commit ${short}`, git('show', '-s', '--format=%ae %ce', commit));
-  look(`The message of commit ${short}`, git('show', '-s', '--format=%B', commit));
+  look(`The message of commit ${short}`, git('show', '-s', '--format=%B', commit), older(commit) ? SESSION : undefined);
   const show = (...args) => git('show', '--format=', '--no-renames', '--diff-merges=remerge', ...args, commit);
   for (const name of show('--name-only', '-z').split('\0').filter(Boolean)) look(`A file's name in commit ${short}`, name);
   // --text: no .gitattributes hides a file. A picture is known by its zeros.
