@@ -13,9 +13,21 @@ set -euo pipefail
 [ $# -eq 3 ] || { echo "usage: formula.sh PLANNER VERSION SHA256SUMS" >&2; exit 2; }
 planner=$1; version=$2; sums=$3
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "formula.sh: $version is no version like 1.2.3" >&2; exit 2; }
+# fixed: the settings no app can change, only this machine.
+fixed="listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"
+listen=""; service_environment=""
 case "$planner" in
-  holiday-planner) class=HolidayPlanner; title="Holiday planner"; desc="family's holiday planner"; p=HP; port=8443; host=packing.example.org ;;
-  meal-planner) class=MealPlanner; title="Meal planner"; desc="family's meal planner"; p=MP; port=8444; host=meals.example.org ;;
+  holiday-planner) class=HolidayPlanner; desc="family's holiday planner"; port=8443; host=packing.example.org ;;
+  meal-planner)
+    class=MealPlanner; desc="family's meal planner"; port=8444; host=meals.example.org
+    # The command and the list of sites decide what the server runs and reads.
+    fixed="$fixed,ai-command,recipe-sites"
+    # The server's own port is 8443, the holiday planner's.
+    listen=" listen=:$port"
+    # sbx, which runs the AI, is in Homebrew's folders: a service has no PATH
+    # that leads there.
+    service_environment=$'\n    environment_variables PATH: std_service_path_env'
+    ;;
   *) echo "formula.sh: there is no planner $planner" >&2; exit 2 ;;
 esac
 releases=https://github.com/feduxnet/apps-releases/releases
@@ -63,10 +75,9 @@ $linux_amd64
 
 RUBY
 
-if [ "$planner" = holiday-planner ]; then
-# The server keeps its settings in a file of its own, etc/holiday-planner/
-# holiday-planner.conf, and finds out by itself that it came from Homebrew. A
-# holiday-planner.env from an older version it takes over at its first start.
+# The server keeps its settings in a file of its own, etc/PLANNER/PLANNER.conf,
+# and finds out by itself that it came from Homebrew. A PLANNER.env from an
+# older version it takes over at its first start: the formula leaves it alone.
 cat <<RUBY
   def install
     # The release's file is the server itself, under the name of its machine.
@@ -83,7 +94,7 @@ cat <<RUBY
   def caveats
     <<~CAVEATS
       Set the server up, with your own name and its certificate:
-        $planner settings set public-address=$host:$port certificate=FILE certificate-key=FILE
+        $planner settings set public-address=$host:$port$listen certificate=FILE certificate-key=FILE
       Then start it with: brew services start $planner
       This version's release:
         $releases/tag/$planner-v$version
@@ -92,7 +103,7 @@ cat <<RUBY
 
   service do
     # What stands here cannot be changed from an app, only on this machine.
-    run [opt_bin/"$planner", "--read-only-settings", "listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"]
+    run [opt_bin/"$planner", "--read-only-settings", "$fixed"]$service_environment
     keep_alive true
     log_path var/"log/$planner.log"
     error_log_path var/"log/$planner.log"
@@ -104,61 +115,3 @@ cat <<RUBY
   end
 end
 RUBY
-else
-cat <<RUBY
-  def install
-    # The release's file is the server itself, under the name of its machine.
-    bin.install Dir["*"].first => "$planner"
-    settings = etc/"$planner/$planner.env"
-    return if settings.exist?
-
-    (etc/"$planner").mkpath
-    settings.write <<~SETTINGS
-      # Settings of the $title server, one NAME=value a line, no quotes.
-      ${p}_ADDR=:$port
-      # CHANGE THIS: the name and port under which the family's devices reach
-      # the server, and the certificate for that name.
-      ${p}_PUBLIC_ADDR=$host:$port
-      ${p}_DATA_DIR=#{var}/$planner
-      ${p}_TLS_CERT=#{etc}/$planner/tls/fullchain.pem
-      ${p}_TLS_KEY=#{etc}/$planner/tls/privkey.pem
-      # The apps find the server in the home network without a name service.
-      ${p}_BONJOUR=1
-    SETTINGS
-    settings.chmod 0600
-  end
-
-  def post_install
-    (var/"$planner").mkpath
-    (var/"$planner").chmod 0700
-  end
-
-  def caveats
-    <<~CAVEATS
-      Write the settings to #{etc}/$planner/$planner.env, then start
-      the server with: brew services start $planner
-      What changed in this version:
-        $releases/tag/$planner-v$version
-      How to set it up (asks you to sign in with GitHub):
-        https://feduxnet.github.io/$planner-docs/en/getting-started/install-the-server/
-    CAVEATS
-  end
-
-  service do
-    # The settings are read from the file at every start. After them the
-    # service says how the server was installed, which the file cannot
-    # change: the apps then show the commands for Homebrew when a newer
-    # version is there, and ${p}_UPDATE=auto lets the server run them.
-    run ["/bin/sh", "-c", "set -a && . #{etc}/$planner/$planner.env && ${p}_INSTALL_METHOD=homebrew exec #{opt_bin}/$planner"]
-    keep_alive true
-    log_path var/"log/$planner.log"
-    error_log_path var/"log/$planner.log"
-  end
-
-  test do
-    # Without settings the server says what it misses and does not start.
-    assert_match "${p}_", shell_output("#{bin}/$planner healthcheck 2>&1", 1)
-  end
-end
-RUBY
-fi
