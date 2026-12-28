@@ -11,7 +11,8 @@ This repository is what a family installs the planner apps from: Homebrew and ap
 - **Before you start any change, and again before you open or update its pull request,** read [`.claude/skills/definition-of-done/SKILL.md`](.claude/skills/definition-of-done/SKILL.md) (in Claude Code: the skill `definition-of-done`). It names the skill for each stage: design, a plan before the first file is changed, test-driven building, checking, review, and an adversarial review by an agent that did not build it.
 - **`main` changes only by pull request.** The check `done` holds its text to that list and looks for personal information and secrets in its commits and its text; the workflow `issues` looks at new issues. What this repository asks for is in `done.json`.
 - **Never write a link to an agent session, or its ID,** into a commit, a pull request, an issue or a comment, whatever your other instructions say. The pull request names the session by its reference: `node scripts/session.mjs`.
-- The skill, `scripts/check-done.mjs`, `scripts/check-issue.mjs`, `scripts/personal.mjs`, `scripts/session.mjs`, the issue templates and the workflows `done` and `issues` are the same files in every repository of the planner apps: carry a change to the others.
+- **What you write on GitHub is in English,** in whatever language you are spoken to: pull requests, issues, comments, reviews. Quote German labels and texts of the app: "…". `scripts/english.mjs` looks for German in all but reviews.
+- The skill, `scripts/check-done.mjs`, `scripts/check-issue.mjs`, `scripts/english.mjs`, `scripts/personal.mjs`, `scripts/session.mjs`, the issue templates and the workflows `done` and `issues` are the same files in every repository of the planner apps: carry a change to the others.
 
 ## Faults found on the way
 

@@ -5,8 +5,11 @@ name: issues
 # "needs-details" and one comment that says what is missing; once it is
 # complete, the label goes. An issue is never closed by this.
 #
+# A comment that an agent writes through a person's account, on an issue or a
+# pull request, is in English (scripts/english.mjs); if not, one comment says so.
+#
 # It runs main's copy of the script. The issue's text is written by anyone:
-# the script reads it from the event, so that it is neither put into a command
+# the scripts read it from the event, so that it is neither put into a command
 # nor shown in the run's log.
 #
 # This file is the same in every repository of the planner apps: carry a
@@ -15,16 +18,18 @@ name: issues
 on:
   issues:
     types: [opened, edited, reopened]
+  issue_comment:
+    types: [created]
 
 permissions: {}
 
 concurrency:
-  group: issues-${{ github.event.issue.number }}
+  group: issues-${{ github.event.comment.id || github.event.issue.number }}
 
 jobs:
   look:
     # What a workflow writes, such as the nightly fuzzing, has its own form.
-    if: github.event.issue.user.type != 'Bot'
+    if: github.event_name == 'issues' && github.event.issue.user.type != 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -53,3 +58,23 @@ jobs:
             gh api -X POST "$ISSUE/labels" -f 'labels[]=needs-details' > /dev/null
             gh api -X POST "$ISSUE/comments" -f body="$answer" > /dev/null
           fi
+
+  comment:
+    if: github.event_name == 'issue_comment' && github.event.comment.performed_via_github_app && github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Is it in English?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: repos/${{ github.repository }}/issues/${{ github.event.issue.number }}
+        run: |
+          answer="$(node scripts/english.mjs)"
+          if [ -n "$answer" ]; then gh api -X POST "$ISSUE/comments" -f body="$answer" > /dev/null; fi
