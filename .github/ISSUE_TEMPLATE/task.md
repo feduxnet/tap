@@ -9,6 +9,10 @@ about: Something new, a question to decide, or work to do
 
 ## Why
 
+## Other repositories
+
+<!-- Whom else it concerns: the twin app, the help, the foundation, apps-releases, tap. Each gets its own issue, linked as a sub-issue. Otherwise: none -->
+
 ## Done when
 
 <!-- How somebody else can see that it is done -->
