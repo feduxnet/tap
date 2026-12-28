@@ -4,7 +4,7 @@
 // at each stage, a change that is released brings its note, and no commit
 // and no text holds personal information.
 //
-//   PR_TITLE=… PR_BODY=… PR_AUTHOR=… node scripts/check-done.mjs <base>
+//   PR_TITLE=… PR_BODY=… PR_AUTHOR=… PR_BRANCH=… node scripts/check-done.mjs <base>
 //
 // On GitHub it reads them from the event: a run's log shows every variable,
 // also what somebody is then told to take out.
@@ -31,14 +31,17 @@ import { personalIn } from './personal.mjs';
 
 const base = process.argv[2];
 if (!base) throw new Error('the base to compare with is missing, such as origin/main');
-const { PR_TITLE, PR_BODY, PR_AUTHOR, GITHUB_EVENT_PATH } = process.env;
+const { PR_TITLE, PR_BODY, PR_AUTHOR, PR_BRANCH, GITHUB_EVENT_PATH } = process.env;
 const event = PR_BODY === undefined && GITHUB_EVENT_PATH ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).pull_request : {};
 const title = PR_TITLE ?? event.title ?? '';
 const body = PR_BODY ?? event.body ?? '';
 const author = PR_AUTHOR ?? event.user?.login ?? '';
-// These two write their own text; their commits are looked at like all others.
-// GitHub gives such a name to nobody else.
-const itsOwnText = ['dependabot[bot]', 'github-actions[bot]'].includes(author);
+const branch = PR_BRANCH ?? event.head?.ref ?? '';
+// These two write their own text; their commits are looked at like all others:
+// Dependabot, and the workflow "publish" of feduxnet/tap on its branch. GitHub
+// gives such a name to nobody else. What Claude writes in a workflow
+// (claude-issues) has the second name too, and is held to the rules.
+const itsOwnText = author === 'dependabot[bot]' || (author === 'github-actions[bot]' && branch === 'homebrew');
 
 const git = (...args) => execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1 << 30 });
 const asked = JSON.parse(readFileSync('done.json', 'utf8'));
