@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Holds a pull request to the definition of done
 // (.claude/skills/definition-of-done/SKILL.md): its text says what was done
-// at each stage, a change that is released brings its note, and no commit
-// and no text holds personal information.
+// at each stage, in English, a change that is released brings its note, and
+// no commit and no text holds personal information.
 //
 //   PR_TITLE=… PR_BODY=… PR_AUTHOR=… PR_BRANCH=… node scripts/check-done.mjs <base>
 //
@@ -26,6 +26,7 @@
 // change to the others. Its test is where the originals are.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { notEnglish } from './english.mjs';
 import { BUILD, LIBRARIES, RULES, isOne } from './kinds.mjs';
 import { SESSION, personalIn } from './personal.mjs';
 
@@ -86,6 +87,10 @@ if (asked.architecture && released) line('Architecture', 'the chapter it fits or
 if (asked.userDocumentation && released) {
   const escaped = asked.userDocumentation.replace(/[.]/g, '\\.');
   line('User documentation', `${asked.userDocumentation}#12`, (v) => new RegExp(`${escaped}(#|/pull/)\\d+`).test(v));
+}
+
+for (const [what, text] of [['title', title], ['text', body]]) {
+  if (notEnglish(text)) problems.push(`The pull request's ${what} is not in English. Quote German labels and texts of the app: "…" or \`…\`.`);
 }
 
 const changed = git('diff', '--name-only', `${base}...HEAD`).split('\n').filter(Boolean);

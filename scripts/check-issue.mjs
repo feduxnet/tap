@@ -2,7 +2,8 @@
 // Looks whether an issue says enough to be worked on, and prints what to
 // answer; nothing if all is there. A fault needs "What happens", "Where" and
 // "How to see it again"; a task "What", "Why", "Other repositories" and "Done
-// when": as headings or in bold, as the templates have them.
+// when": as headings or in bold, as the templates have them. One that an agent
+// wrote, through an app, is in English.
 //
 //   ISSUE_TITLE=… ISSUE_BODY=… node scripts/check-issue.mjs
 //
@@ -12,6 +13,7 @@
 // This file is the same in every repository of the planner apps: carry a
 // change to the others. Its test is where the originals are.
 import { readFileSync } from 'node:fs';
+import { notEnglish } from './english.mjs';
 import { personalIn } from './personal.mjs';
 
 const { ISSUE_TITLE, ISSUE_BODY, GITHUB_EVENT_PATH } = process.env;
@@ -54,6 +56,7 @@ if (fault.length && task.length) {
   if (nothing(FAULT, fault) && nothing(TASK, task)) answer.push(`This issue cannot be worked on yet. A fault says ${list(Object.keys(FAULT))}; a task says ${list(Object.keys(TASK))}. Each is a heading with a few words under it.`);
   else answer.push(`This issue is not complete yet. Missing: ${list(isTask ? task : fault)}. Each is a heading with a few words under it.`);
 }
+if (event.performed_via_github_app && notEnglish(`${title}\n${body}`)) answer.push('An agent wrote this issue, and it is not in English. Please put the title and the text into English; German labels and texts of the app may be quoted.');
 const personal = personalIn(`${title}\n${body}`);
 if (personal.length) answer.push(`It seems to hold personal information (${personal.join(', ')}). Please take it out, and delete the old version too: "edited" above the text → the version → Delete revision.`);
 if (answer.length) console.log(answer.join('\n\n'));
