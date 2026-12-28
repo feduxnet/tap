@@ -13,12 +13,13 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
 
+# No run stops another one. A push and an edit of the text within seconds make
+# two runs for the same commit, and GitHub counts the one it numbered last,
+# also when that one was stopped: the merge then stays blocked. Both read the
+# text as it is when they run, and so come to the same answer.
 permissions:
   contents: read
-
-concurrency:
-  group: done-${{ github.ref }}
-  cancel-in-progress: true
+  pull-requests: read
 
 jobs:
   done:
@@ -33,11 +34,21 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: The definition of done
-        run: node scripts/check-done.mjs "origin/$BASE"
-      - name: No secret in the text
-        if: always()
-        # Straight from the event: as a variable, the text would stand in the log.
+      # The event holds the text as it was when the run was asked for, also
+      # when it is started again. No answer from GitHub: that one counts.
+      - name: The text as it is now
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -o pipefail
-          jq -r '.pull_request | .title, .body // ""' "$GITHUB_EVENT_PATH" | bash scripts/check-secrets.sh --text
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" | jq -e '{pull_request: .}' > "$RUNNER_TEMP/event.json" ||
+            cp "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/event.json"
+      - name: The definition of done
+        run: GITHUB_EVENT_PATH="$RUNNER_TEMP/event.json" node scripts/check-done.mjs "origin/$BASE"
+      - name: No secret in the text
+        if: always()
+        # Straight from the file: as a variable, the text would stand in the log.
+        run: |
+          set -o pipefail
+          jq -r '.pull_request | .title, .body // ""' "$RUNNER_TEMP/event.json" | bash scripts/check-secrets.sh --text
