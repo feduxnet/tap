@@ -83,7 +83,7 @@ cat <<RUBY
   def caveats
     <<~CAVEATS
       Set the server up, with your own name and its certificate:
-        $planner settings set public-address=$host:$port certificate=FILE certificate-key=FILE
+        $planner settings set public-address=$host:$port certificate=FILE certificate-key=FILE find-in-home-network=on
       Then start it with: brew services start $planner
       This version's release:
         $releases/tag/$planner-v$version
