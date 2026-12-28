@@ -107,7 +107,7 @@ One row in every language: the decision, the reason, what it costs, and what was
 ## Before you hand over
 
 - **Nothing personal, nothing secret** in files, commit messages, the names of branches, pictures or the pull request: no names of a family, no addresses, numbers, home folders, hosts, keys. The checks know forms (`scripts/personal.mjs`, `scripts/check-secrets.sh`), not people: read your diff and look at your pictures for them. A pushed secret is revoked first, then removed.
-- **In English,** in whatever language you are spoken to: the pull request, issues, comments and reviews on GitHub. German labels and texts of the app are quoted: "…". The check `done` looks at the pull request; the workflow `issues` at issues and comments by agents.
+- **In English,** in whatever language you are spoken to: the pull request, issues, comments and reviews on GitHub. German labels and texts of the app are quoted: "…". The check `done` looks at every pull request, whoever opened it; the workflow `issues` at issues and comments by agents.
 - **The way back:** data written by the new version can be read by the last one, or the pull request says that it cannot and what to do.
 - **The twin and the copies:** what both apps share is carried over, or an issue there says that it is missing.
 - **Only the tests that are needed** run for a change. A new test names in CI the files it is for.
