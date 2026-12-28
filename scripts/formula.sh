@@ -61,6 +61,51 @@ $linux_amd64
     end
   end
 
+RUBY
+
+if [ "$planner" = holiday-planner ]; then
+# The server keeps its settings in a file of its own, etc/holiday-planner/
+# holiday-planner.conf, and finds out by itself that it came from Homebrew. A
+# holiday-planner.env from an older version it takes over at its first start.
+cat <<RUBY
+  def install
+    # The release's file is the server itself, under the name of its machine.
+    bin.install Dir["*"].first => "$planner"
+  end
+
+  def post_install
+    [etc/"$planner", var/"$planner"].each do |folder|
+      folder.mkpath
+      folder.chmod 0700
+    end
+  end
+
+  def caveats
+    <<~CAVEATS
+      Set the server up, with your own name and its certificate:
+        $planner settings set public-address=$host:$port certificate=FILE certificate-key=FILE
+      Then start it with: brew services start $planner
+      This version's release:
+        $releases/tag/$planner-v$version
+    CAVEATS
+  end
+
+  service do
+    # What stands here cannot be changed from an app, only on this machine.
+    run [opt_bin/"$planner", "--read-only-settings", "listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"]
+    keep_alive true
+    log_path var/"log/$planner.log"
+    error_log_path var/"log/$planner.log"
+  end
+
+  test do
+    # Without its settings the server says how to make them and does not start.
+    assert_match "make the file with", shell_output("#{bin}/$planner --settings #{testpath}/none.conf 2>&1", 1)
+  end
+end
+RUBY
+else
+cat <<RUBY
   def install
     # The release's file is the server itself, under the name of its machine.
     bin.install Dir["*"].first => "$planner"
@@ -116,3 +161,4 @@ $linux_amd64
   end
 end
 RUBY
+fi

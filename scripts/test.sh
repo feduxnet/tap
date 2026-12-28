@@ -110,10 +110,17 @@ for x in holiday-planner:0.10.0:HolidayPlanner.app:HolidayPlanner meal-planner:1
   name="$planner: formula and cask are Ruby"
   check bash -c "ruby -c '$formula' && ruby -c '$cask'"
 done
-name="each planner's service says that the server was installed with Homebrew"
-check bash -c "grep -qF '.env && HP_INSTALL_METHOD=homebrew exec #{opt_bin}/holiday-planner\"]' '$t/tap/Formula/holiday-planner.rb' && grep -qF '.env && MP_INSTALL_METHOD=homebrew exec #{opt_bin}/meal-planner\"]' '$t/tap/Formula/meal-planner.rb'"
-name="each planner's settings carry its own prefix"
-check bash -c "grep -q '^      HP_ADDR=:8443$' '$t/tap/Formula/holiday-planner.rb' && grep -q '^      MP_ADDR=:8444$' '$t/tap/Formula/meal-planner.rb' && ! grep -q 'HP_' '$t/tap/Formula/meal-planner.rb'"
+hp="$t/tap/Formula/holiday-planner.rb"; mp="$t/tap/Formula/meal-planner.rb"
+name="the holiday planner's service starts the server itself and names what an app must not change"
+check grep -qxF '    run [opt_bin/"holiday-planner", "--read-only-settings", "listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"]' "$hp"
+name="the holiday planner's formula writes no settings and knows no variable"
+check bash -c "! grep -qE 'HP_|\\.env|settings\\.write' '$hp'"
+name="the holiday planner's formula makes the folders of its settings and its data, for the user alone"
+check bash -c "grep -qxF '    [etc/\"holiday-planner\", var/\"holiday-planner\"].each do |folder|' '$hp' && grep -qxF '      folder.chmod 0700' '$hp'"
+name="the meal planner's service says that the server was installed with Homebrew"
+check grep -qF '.env && MP_INSTALL_METHOD=homebrew exec #{opt_bin}/meal-planner"]' "$mp"
+name="the meal planner's settings carry its own prefix"
+check bash -c "grep -q '^      MP_ADDR=:8444$' '$mp' && ! grep -q 'HP_' '$mp'"
 
 cp "$t/tap/Casks/meal-planner-app.rb" "$t/cask.before"
 release meal-planner 1.1.0
