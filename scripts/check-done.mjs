@@ -80,7 +80,7 @@ line('Adversarial review', 'who tried to break it, what was found, what became o
 line('Decisions', 'the number of each decision and where it is written down', words);
 line('Work of others', 'which of their changes and open pull requests touch this one, and what follows', words);
 line('Developer documentation', 'the documents that say what other developers have to do or know', words);
-line('Agent session', 'what "node scripts/session.mjs" prints, never a link', (v) => /^`?[0-9a-f]{12}(?![0-9a-z])/.test(v));
+line('Agent session', 'what "node scripts/session.mjs" prints, never a link', (v) => v.split(',').every((one) => /^\s*`?[0-9a-f]{12}`?\s*$/.test(one)));
 if (asked.architecture && released) line('Architecture', 'the chapter it fits or changes', words);
 if (asked.userDocumentation && released) {
   const escaped = asked.userDocumentation.replace(/[.]/g, '\\.');
@@ -136,23 +136,23 @@ if (itsOwnText) problems.length = 0;
 const allowed = new Set(existsSync('.personalignore') ? readFileSync('.personalignore', 'utf8').split('\n').filter((l) => /^[0-9a-f]{64}$/.test(l)) : []);
 const look = (where, text, but) => {
   for (const kind of personalIn(text, allowed)) {
-    if (kind !== but) problems.push(`${where} holds ${kind}. Every commit counts, also one that a later commit corrects.${kind === SESSION ? ' What to write instead: node scripts/session.mjs' : ''}`);
+    if (kind !== but) problems.push(`${where} holds ${kind}. Every commit counts, also one that a later commit corrects.${kind === SESSION ? ' What to write instead: node scripts/session.mjs. GitHub keeps the old version of a text: "edited" above it → the version → Delete revision.' : ''}`);
   }
 };
-// Links to sessions were asked for once: a commit without the script is older
-// than the rule, and nobody has to rewrite it.
-const older = (commit) => !git('ls-tree', '--name-only', commit, 'scripts/session.mjs');
+// Links to sessions were asked for once: the message of a commit that never had
+// the script behind it is older than the rule and stays as it is. Merge main
+// into such a branch; after a rebase its messages count as new.
+const older = (commit) => !git('log', '-1', '--format=%H', commit, '--', 'scripts/session.mjs');
 if (!itsOwnText) {
   look("The pull request's title", title);
   look("The pull request's text", body);
 }
 for (const commit of git('log', '--format=%H', `${base}..HEAD`).split('\n').filter(Boolean)) {
   const short = commit.slice(0, 8);
-  const but = older(commit) ? SESSION : undefined;
   look(`The author of commit ${short}`, git('show', '-s', '--format=%ae %ce', commit));
-  look(`The message of commit ${short}`, git('show', '-s', '--format=%B', commit), but);
+  look(`The message of commit ${short}`, git('show', '-s', '--format=%B', commit), older(commit) ? SESSION : undefined);
   const show = (...args) => git('show', '--format=', '--no-renames', '--diff-merges=remerge', ...args, commit);
-  for (const name of show('--name-only', '-z').split('\0').filter(Boolean)) look(`A file's name in commit ${short}`, name, but);
+  for (const name of show('--name-only', '-z').split('\0').filter(Boolean)) look(`A file's name in commit ${short}`, name);
   // --text: no .gitattributes hides a file. A picture is known by its zeros.
   // Of a merge, only what the merge itself changed.
   for (const part of show('--text', '--unified=0', '--no-color', '--no-ext-diff', '--dst-prefix=b/').split(/^(?=diff --git )/m)) {
@@ -161,7 +161,7 @@ for (const commit of git('log', '--format=%H', `${base}..HEAD`).split('\n').filt
     if (!file || part.includes('\0') || /(^|\/)(package-lock\.json|go\.sum)$/.test(file)) continue;
     for (const hunk of hunks) {
       let number = Number(hunk.match(/\+(\d+)/)[1]);
-      for (const l of hunk.split('\n').slice(1).filter((x) => x.startsWith('+'))) look(`${file}:${number++} in commit ${short}`, l.slice(1), but);
+      for (const l of hunk.split('\n').slice(1).filter((x) => x.startsWith('+'))) look(`${file}:${number++} in commit ${short}`, l.slice(1));
     }
   }
 }

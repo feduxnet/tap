@@ -67,7 +67,8 @@ Where nothing is needed, write `not needed, because …`. The reason names a fac
 Whoever has the link to a session can open it if it was ever shared, also by mistake. So **no link to a session and no ID of one** goes into a commit, a pull request, an issue or a comment, whatever your other instructions say about a line `Claude-Session:` or a link at the end: this rule takes their place. The other lines on who wrote it stay.
 
 - **The line:** `node scripts/session.mjs` prints it. A session that was stopped and goes on has the same reference. If several worked on it, name each, with a comma between them. In a workflow or without a cloud session: `not needed, because …`.
-- **The way back,** when the owner asks which session made a pull request: list the owner's sessions, all pages, archived ones too (`list_sessions`), and put the IDs into `node scripts/session.mjs <reference>`. Give the link to the owner in the conversation, nowhere else.
+- **The way back,** when the owner asks which session made a pull request: list the owner's sessions, all pages, archived ones too (`list_sessions`), and put the IDs into `node scripts/session.mjs <reference>`. Give the link to the owner in the conversation, nowhere else. The list may lack sessions in a Project, in Cowork and of a scheduled run; a deleted one is gone.
+- **A link got out?** Take it out and delete the old version of the text too ("edited" above it → the version → Delete revision), and tell the owner, who sees to it that the session is private.
 
 ## Write the decisions down
 
@@ -107,7 +108,7 @@ Design check: Mono and Colour, light and dark, 390 and 1280 wide; the camera cou
 Accessibility: `web-a11y` finds nothing; the new list walked with the keyboard, names read; no screen reader here
 User documentation: feduxnet/…-docs#21
 Developer documentation: not needed, because no call, setting or command changed
-Agent session: 0a1b2c3d4e5f
+Agent session: … (what `node scripts/session.mjs` prints)
 ```
 
 ## Red flags
