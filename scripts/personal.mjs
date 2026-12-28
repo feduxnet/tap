@@ -25,7 +25,7 @@ export const SESSION = 'a link to an agent session, or its ID';
 
 const KINDS = [
   // Also as Markdown or an address writes it, and the ID alone: 24 signs, both cases.
-  [SESSION, /(?:(?:cse|session)(?:\\?_|%5F)|claude\.ai\/code\/)0[0-9A-Z]{20,}|(?<![\w+/=-])01[0-9A-Z]{22}(?![\w+/=-])/gi, (v) => /[a-z]/.test(v) && /[A-Z]/.test(v)],
+  [SESSION, /(?:(?:cse|session)(?:\\?_|%5F)|claude\.ai\/code\/)0[0-9A-Z]{20,}|(?<![0-9A-Z+])01[0-9A-Z]{22}(?![0-9A-Z+])/gi, (v) => /[a-z]/.test(v) && /[A-Z]/.test(v)],
   ['an email address', /(?<![a-z0-9._%+-]|:\/\/|:\/\/[^\s/@]{1,60}:)[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}/gi, (v) => !NOBODY.test(v)],
   ['a phone number', /(?<![\w+/=.])\+[1-9][\d ()/-]{7,20}\d(?![\w+/=])/g, (v) => /^\d{9,15}$/.test(v.replace(/\D/g, ''))],
   // As it is written in Germany, with a zero first: 0nnn nnnnnnn, 0nn/nnnnnnn.
