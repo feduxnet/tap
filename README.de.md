@@ -32,7 +32,7 @@ Der Workflow [`publish`](.github/workflows/publish.yml) schreibt beides: den Bra
 
 Dieses Repository heißt nicht `homebrew-tap`, deshalb braucht `brew tap` seine Adresse: `https://github.com/feduxnet/tap`. `meal-planner` ist der Server, für macOS und Linux; `meal-planner-app` ist die App, für einen Mac mit Apple-Chip. Formel und Cask nennen die Prüfsumme jeder Datei, Homebrew installiert also nur, was das Release enthielt, als sie geschrieben wurden. Enthält ein Release keine App für den Mac, bleibt der Cask bei der Version davor.
 
-Ein Server sieht einmal in der Stunde nach, ob die Formel hier eine neuere Version nennt als seine eigene, und sagt es in seinem Log und in den Einstellungen der Apps der Familie. Der Server des Holiday-Planners erkennt daran, wo sein Programm liegt, dass er von Homebrew kommt; dem des Meal-Planners sagt es der Dienst der Formel (`MP_INSTALL_METHOD=homebrew`). Deshalb zeigen die Apps die richtigen Befehle. Was die Einstellungen `updates` (Holiday-Planner) und `MP_UPDATE` (Meal-Planner) bewirken, steht in der Hilfe.
+Ein Server sieht einmal in der Stunde nach, ob die Formel hier eine neuere Version nennt als seine eigene, und sagt es in seinem Log und in den Einstellungen der Apps der Familie. Der Server jedes Planners erkennt daran, wo sein Programm liegt, dass er von Homebrew kommt. Deshalb zeigen die Apps die richtigen Befehle. Was die Einstellung `updates` bewirkt, steht in der Hilfe.
 
 ## apt
 
