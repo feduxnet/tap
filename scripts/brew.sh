@@ -6,7 +6,7 @@
 #
 # The releases are those of REPOSITORY (feduxnet/apps-releases) with a tag
 # like meal-planner-v1.2.3. A planner without a release is left as it is, and
-# so is the cask when the release holds no app for the Mac. So is the meal
+# so is the cask when the release holds no app for the Mac. So is a
 # planner's formula for a release before 0.3.0: its service starts the server
 # with --read-only-settings, which an older server does not know and stops at.
 #
@@ -43,7 +43,7 @@ for planner in holiday-planner meal-planner; do
   mkdir -p "$work/$planner" "$dir/Formula" "$dir/Casks"
   fetch "$tag" SHA256SUMS "$work/$planner"
   formula=yes
-  if [ "$planner" = meal-planner ] && [ "$(printf '%s\n' "$version" 0.3.0 | sort -V | head -n 1)" != 0.3.0 ]; then
+  if [ "$(printf '%s\n' "$version" 0.3.0 | sort -V | head -n 1)" != 0.3.0 ]; then
     formula=
     kept="no formula is written, and there is none"
     [ ! -e "$dir/Formula/$planner.rb" ] || kept="the formula is left as it is"
