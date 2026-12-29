@@ -108,8 +108,7 @@ One row in every language: the decision, the reason, what it costs, and what was
 
 - **Nothing personal, nothing secret** in files, commit messages, the names of branches, pictures or the pull request: no names of a family, no addresses, numbers, home folders, hosts, keys. The checks know forms (`scripts/personal.mjs`, `scripts/check-secrets.sh`), not people: read your diff and look at your pictures for them. A pushed secret is revoked first, then removed.
 - **In English,** in whatever language you are spoken to: the pull request, issues, comments and reviews on GitHub. German labels and texts of the app are quoted: "…". The check `done` looks at every pull request, whoever opened it; the workflow `issues` at issues and comments by agents.
-- **Before 1.0.0 nothing old is kept working** (W-26). Build and test no way back to an older version, and keep no old call, setting or file format beside the new one. Two things stay: an update takes the family's data along, and what breaks is said, with what to do (`Version: major` and its note).
-- **From 1.0.0 on, the way back:** data written by the new version can be read by the last one, or the pull request says that it cannot and what to do.
+- **Nothing old is kept working** (W-26). Keep no old call, setting or file format beside the new one, and build and test no way back to an older version. What breaks is `Version: major`, always, and its note says what to do. Where stored data or settings have to be carried over, a migration command does it, if one is needed; no other code knows the old form.
 - **The twin and the copies:** what both apps share is carried over, or an issue there says that it is missing.
 - **Only the tests that are needed** run for a change. A new test names in CI the files it is for.
 - **Faults found on the way** are issues with "What happens", "Where", "How to see it again"; tasks say "What", "Why", "Other repositories", "Done when".
