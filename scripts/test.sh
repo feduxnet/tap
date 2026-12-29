@@ -111,18 +111,25 @@ for x in holiday-planner:0.10.0:HolidayPlanner.app:HolidayPlanner meal-planner:1
   check bash -c "ruby -c '$formula' && ruby -c '$cask'"
 done
 hp="$t/tap/Formula/holiday-planner.rb"; mp="$t/tap/Formula/meal-planner.rb"
-name="the holiday planner's service starts the server itself and names what an app must not change"
-check grep -qxF '    run [opt_bin/"holiday-planner", "--read-only-settings", "listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"]' "$hp"
-name="the holiday planner's formula writes no settings and knows no variable"
-check bash -c "! grep -qE 'HP_|\\.env|settings\\.write' '$hp'"
-name="the holiday planner's caveats turn on that the apps find the server in the home network"
+usual="listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"
+for x in "holiday-planner:holiday planner:$usual" "meal-planner:meal planner:$usual,ai-command,recipe-sites"; do
+  IFS=: read -r planner words fixed <<< "$x"
+  formula="$t/tap/Formula/$planner.rb"
+  name="the $words's service starts the server itself and names what an app must not change"
+  check grep -qxF "    run [opt_bin/\"$planner\", \"--read-only-settings\", \"$fixed\"]" "$formula"
+  name="the $words's formula writes no settings and knows no variable"
+  check bash -c "! grep -qE '(HP|MP)_|\\.env|settings\\.write' '$formula'"
+  name="the $words's formula makes the folders of its settings and its data, for the user alone"
+  check bash -c "grep -qxF '    [etc/\"$planner\", var/\"$planner\"].each do |folder|' '$formula' && grep -qxF '      folder.chmod 0700' '$formula'"
+done
+name="the meal planner's service finds what Homebrew installed, as sbx for the AI"
+check grep -qxF '    environment_variables PATH: std_service_path_env' "$mp"
+name="the holiday planner's service gets no environment: it starts nothing"
+check bash -c "! grep -q 'environment_variables' '$hp'"
+name="the meal planner's first settings name its own port, and have it found in the home network"
+check grep -qxF '        meal-planner settings set public-address=meals.example.org:8444 listen=:8444 certificate=FILE certificate-key=FILE find-in-home-network=on' "$mp"
+name="the holiday planner's first settings leave the port at the usual one, and have it found in the home network"
 check grep -qxF '        holiday-planner settings set public-address=packing.example.org:8443 certificate=FILE certificate-key=FILE find-in-home-network=on' "$hp"
-name="the holiday planner's formula makes the folders of its settings and its data, for the user alone"
-check bash -c "grep -qxF '    [etc/\"holiday-planner\", var/\"holiday-planner\"].each do |folder|' '$hp' && grep -qxF '      folder.chmod 0700' '$hp'"
-name="the meal planner's service says that the server was installed with Homebrew"
-check grep -qF '.env && MP_INSTALL_METHOD=homebrew exec #{opt_bin}/meal-planner"]' "$mp"
-name="the meal planner's settings carry its own prefix"
-check bash -c "grep -q '^      MP_ADDR=:8444$' '$mp' && ! grep -q 'HP_' '$mp'"
 
 cp "$t/tap/Casks/meal-planner-app.rb" "$t/cask.before"
 release meal-planner 1.1.0
@@ -152,5 +159,36 @@ name="two apps in one file give no cask"
 check refused One.app Two.app
 name="an app whose name would be read as Ruby gives no cask"
 check refused 'bad"; system("id").app'
+
+# A planner before 0.3.0 does not know what the formula's service starts it
+# with: its formula stays as it is.
+rule() { # rule HOLIDAY-VERSION MEAL-VERSION: brew.sh over a tap where only these are released
+  : > "$t/brew-assets"
+  release holiday-planner "$1"
+  release meal-planner "$2" Essensplaner.app
+  brew_sh "$t/rule" > "$t/rule.out" 2> "$t/rule.err"
+}
+old="$t/rule/Formula/meal-planner.rb"
+mkdir -p "$t/rule/Formula"; echo "the formula that is there" > "$old"; cp "$old" "$t/formula.before"
+rc=0; rule 0.2.0 0.2.0 || rc=$?
+name="a meal planner 0.2.0 leaves the formula that is there byte for byte, and the run says why"
+check bash -c "[ $rc = 0 ] && cmp '$t/formula.before' '$old' && grep -q '^meal-planner: .*0\\.3\\.0.*left as it is' '$t/rule.err'"
+name="the rest of that run is done: the meal planner's cask"
+check grep -qxF '  version "0.2.0"' "$t/rule/Casks/meal-planner-app.rb"
+name="a holiday planner 0.2.0 gets no formula that it would not start with either"
+check bash -c "[ ! -e '$t/rule/Formula/holiday-planner.rb' ] && grep -q '^holiday-planner: .*0\\.3\\.0.*no formula' '$t/rule.err'"
+rm "$old"
+rc=0; rule 0.2.0 0.2.10 || rc=$?
+name="a meal planner before 0.3.0 with no formula there gets none, and the run says so"
+check bash -c "[ $rc = 0 ] && [ ! -e '$old' ] && grep -q '^meal-planner: .*0\\.3\\.0.*no formula' '$t/rule.err'"
+for v in 0.3.0 0.10.0; do
+  echo "the formula that is there" > "$old"
+  rule 0.2.0 "$v"
+  name="a meal planner $v gets the new formula"
+  check bash -c "grep -qxF '  version \"$v\"' '$old' && grep -q -- '--read-only-settings' '$old'"
+done
+rule 0.3.0 0.3.0
+name="a holiday planner 0.3.0 gets the new formula"
+check bash -c "grep -qxF '  version \"0.3.0\"' '$t/rule/Formula/holiday-planner.rb' && grep -q -- '--read-only-settings' '$t/rule/Formula/holiday-planner.rb'"
 
 exit $failed
