@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   done:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     env:
       BASE: ${{ github.event.pull_request.base.ref }}
