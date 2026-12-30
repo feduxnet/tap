@@ -19,7 +19,7 @@
 // This file is the same in every repository of the planner apps: carry a
 // change to the others. Its test is where the originals are.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { BUILD, RULES, isOne } from './kinds.mjs';
 
 const REPOSITORIES = ['planner-apps-foundation', 'meal-planner', 'holiday-planner', 'meal-planner-docs', 'holiday-planner-docs', 'apps-releases', 'tap'];
@@ -59,15 +59,26 @@ if (theirs.length) {
 }
 print('Merged in the last two weeks:', rows(git('log', '--first-parent', '--since=14.days', '--format=%h %s%x09%b%x00', base).replace(/\n/g, ' ').replace(/\0\s*/g, '\n')).map((l) => l.replace('\t', ': ').slice(0, 160).trim()).slice(0, 40));
 
-// Only the apps have releases of their own, and the script that knows the notes.
-if (existsSync('scripts/changelog.mjs')) {
-  let waiting;
+// Read from main, not from your branch. Only the apps have notes.
+const notes = rows(git('ls-tree', '--name-only', base, '--', 'changes/')).filter((f) => f.endsWith('.md') && f !== 'changes/README.md');
+let version = '';
+try {
+  version = JSON.parse(git('show', `${base}:release.json`)).version;
+} catch { /* nothing was released in this way yet */ }
+const lines = [];
+if (notes.length) {
+  const age = Math.max(0, ...notes.map((f) => Math.floor((Date.now() / 1000 - Number(git('log', '--diff-filter=A', '-1', '--format=%ct', base, '--', f).trim() || Date.now() / 1000)) / 86400)));
+  lines.push(`${notes.length} notes wait, the oldest for ${age} days${notes.length >= 8 || age >= 7 ? '. A release is due: tell the owner' : ''}`);
+}
+if (version && !tagged(version)) lines.push(`${version} is on main and has no tag yet: merge nothing that it does not need`);
+if (lines.length) print('For the next release:', lines);
+
+function tagged(name) {
   try {
-    waiting = run('node', 'scripts/changelog.mjs', 'check');
-  } catch (e) {
-    waiting = String(e.stderr || e.message);
+    return !!git('ls-remote', '--tags', 'origin', `refs/tags/${name}`).trim();
+  } catch {
+    return !!git('tag', '--list', name).trim();
   }
-  print('For the next release:', rows(waiting));
 }
 
 const api = (path) => JSON.parse(run('gh', 'api', path));
