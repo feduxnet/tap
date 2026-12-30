@@ -1,0 +1,12 @@
+Origin: feduxnet/tap
+Label: Planner apps
+Suite: stable
+Codename: stable
+Architectures: amd64 arm64
+Components: main
+Date: Wed, 30 Dec 2026 13:55:21 UTC
+SHA256:
+ 9137c6e5aaec9c650c1aaed0cc30e6bdcf8528b19d97e611008eee6d8715948d 4295 main/binary-amd64/Packages
+ 620d2c5d39fc26b1ecaa218f39cdc349625eef542572551428da0b1adf5785c4 1087 main/binary-amd64/Packages.gz
+ ba25c4c8b599bb137ca334f912ab4249cff17521848c8775fc7a2b9f0a6dcc45 4295 main/binary-arm64/Packages
+ 78b9c426153ec21a04b83f71f205bee8375e73dcec93081e3131fe21268f7cbd 1083 main/binary-arm64/Packages.gz
