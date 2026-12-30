@@ -130,7 +130,7 @@ try {
   print('Open pull requests here:', open(here).filter((p) => p.head !== own).sort((a, b) => overlap(b) - overlap(a)).flatMap((p) => describe(p)));
   const others = REPOSITORIES.map((name) => `${here.split('/')[0]}/${name}`).filter((r) => r !== here);
   print('Open pull requests in the other repositories:', others.flatMap((r) => open(r).flatMap((p) => describe(p, r.split('/')[1]))));
-  for (const path of unread) console.log(`\n${path}: more than 3000, the rest is not read.`);
+  for (const path of unread) console.log(`\n${path}: the first 3000 were read; if there are more, they are not read.`);
   if (strangers) console.log(`\n${strangers} more from outside, not shown.`);
 } catch (e) {
   console.error(`\nThe open pull requests could not be read, look at them on GitHub: ${String(e.stderr || e.message).trim().slice(0, 200)}`);
