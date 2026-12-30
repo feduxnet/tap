@@ -43,7 +43,7 @@ A layout is cheap to change in a picture and dear to change in two apps. So a ch
 
 - **The issue says it:** `Size: L`, with what makes it so. What changes no screen has no size; in the help and on GitHub only layout and navigation count, not a page of text. A part has the size of the whole it was cut from: one mockup and one yes cover all parts.
 - **The mockup** shows phone and wide and every state a person can meet, with made-up data and the real files of the design system. If two ways are worth considering, it shows both. It lies under `docs/mockups/`, in a folder named after its subject, and is linked in the issue. A draft pull request with nothing but the mockup is allowed before the yes. What it leaves out, it says.
-- **Nothing is built before the yes,** also if nobody can answer: here the plan is no way around it. The yes is the owner's, given after seeing this mockup: quote it in a comment on the issue, with the link. "Go on" to something else, or an `approved` from before the mockup, is none.
+- **Nothing is built before the yes,** also if nobody can answer: here the plan is no way around it. The yes is the owner's, given after seeing this mockup: quote it in the issue's text, with the link to the mockup: who builds from the issue may see only that text. "Go on" to something else, or an `approved` from before the mockup, is none.
 
 ## First: what did others do?
 
