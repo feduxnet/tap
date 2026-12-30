@@ -49,6 +49,21 @@ A fault is an issue too, in its own form (next section). A raised library, or a 
 
 **The pictures** are the preview's, before the mend; for a jump or a delay one before and one after, with what you measured. Before you write the issue, make your branch, commit them to `docs/mockups/fault-<two or three words>/` in the repository of the screen and push: the issue links them by the commit, as a link and not embedded: the workflow turns an embedded one into text. If the GitHub connection of your session spoils the link, name the path. In a public repository (`tap`, `apps-releases`) link nothing from a private one: say in words what is seen. These pictures are no change in the sense of stage 2. If your session has only one branch, they go there, and its pull request says so. They do not stand in for the pictures of the mended screen, which go to `pr-NN/` as always. **The person's own screenshot stays out of GitHub,** it may show the family's data or a home folder: say in words what it shows.
 
+## Mockup first, from size L on
+
+A layout is cheap to change in a picture and dear to change in two apps. So a change to what people see gets a size when its issue is written, by what a person sees, not by the work. In doubt between two, it is the bigger one.
+
+| Size | What changes for a person | Before building |
+| --- | --- | --- |
+| S | A word, an icon, a colour, one control | Nothing; pictures as the repository asks for |
+| M | A part of a screen: a field, a section, a question in a dialog | The same |
+| L | A screen, a tab or a dialog as large as one that is new or goes, a new order of a screen, another way to get around, or a template for all planner apps | **A mockup, and the owner's yes** |
+| XL | Several screens in a row, such as a wizard | The same, for every step; cut into smaller issues |
+
+- **The issue says it:** `Size: L`, with what makes it so. What changes no screen has no size; in the help and on GitHub only layout and navigation count, not a page of text. A part has the size of the whole it was cut from: one mockup and one yes cover all parts.
+- **The mockup** shows phone and wide and every state a person can meet, with made-up data and the real files of the design system. If two ways are worth considering, it shows both. It lies under `docs/mockups/`, in a folder named after its subject, and is linked in the issue. A draft pull request with nothing but the mockup is allowed before the yes. What it leaves out, it says.
+- **Nothing is built before the yes,** also if nobody can answer: here the plan is no way around it. The yes is the owner's, given after seeing this mockup: quote it in the issue's text, with the link to the mockup: who builds from the issue may see only that text. "Go on" to something else, or an `approved` from before the mockup, is none.
+
 ## First: what did others do?
 
 You are not alone here. Other agents work at the same time, and yesterday's rules may not be today's. **Before the design, and again before you hand over:**
@@ -73,7 +88,7 @@ Line in the pull request: `Work of others:` with the numbers and what follows fr
 
 ## The stages
 
-Load the skill at the start of its stage. Where a skill is not installed, do what the row says and write `not needed, because …` with that reason. Where a skill waits for an approval and nobody can answer, write the choice and its reason into the plan and the pull request, and go on: the owner approves by merging.
+Load the skill at the start of its stage. Where a skill is not installed, do what the row says and write `not needed, because …` with that reason. Where a skill waits for an approval and nobody can answer, write the choice and its reason into the plan and the pull request, and go on: the owner approves by merging. A mockup from size L on is the exception: it waits for the yes.
 
 | Stage | Skill | Done when | Line in the pull request |
 | --- | --- | --- | --- |
@@ -167,4 +182,5 @@ Agent session: … (what `node scripts/session.mjs` prints)
 | "The owner told me in the conversation, that is enough" | Write the issue. The next agent was not there |
 | "The documentation follows later" | Open its pull request now and name it |
 | "axe is green, so it is accessible" | axe does not know whether a name says the right thing. Do the part by hand |
+| "The mockup would only show what I build anyway" | From size L on, show it and wait. Changing the picture takes minutes |
 | "I tested it afterwards" | Then take the code out, see the test fail, and put it back |
