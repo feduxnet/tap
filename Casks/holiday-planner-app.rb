@@ -18,7 +18,9 @@ cask "holiday-planner-app" do
     The app is not signed with an Apple developer's name, so macOS does not
     open it by itself. To allow this one app:
       xattr -dr com.apple.quarantine "#{appdir}/HolidayPlanner.app"
-    This version's release:
+    What changed in this version:
       https://github.com/feduxnet/apps-releases/releases/tag/holiday-planner-v0.2.0
+    How to set it up (asks you to sign in with GitHub):
+      https://feduxnet.github.io/holiday-planner-docs/en/people-and-devices/install-the-mac-app/
   CAVEATS
 end
