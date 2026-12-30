@@ -45,6 +45,7 @@ It lists what `main` got since your branch left it (rules, build, new functions)
 | New rules or a new build on `main` | Merge `main`, read them, follow them. The check `done` is red until then, but it looks only when you push or edit the text: look yourself before you hand over |
 | A function that does what you need | Use it. Before you write one, search for it by its purpose, here, in the twin and in the foundation: `git grep -i -n 'days\|between'` |
 | An open pull request for the same purpose | Build on it, or leave the part to it. Say in both pull requests which one goes first |
+| An open pull request that prepares a release (`release.json`) | Until its version has its tag, merge nothing in that repository that it does not need |
 | An open pull request at the same files, for something else | Keep your change small there; say which one goes first |
 
 If both sides give way, both lose their part: whoever came second follows what the first has published now, and says so there.
@@ -72,8 +73,8 @@ Something new (`Version: minor` or `major`) has a plan and tests first, without 
 | What | When | Line |
 | --- | --- | --- |
 | Version | The repository counts versions (`AGENTS.md`, "Versions") | `Version: minor`: `major`, `minor`, `patch` or `none` |
-| A note on what changed, in every language | An app's version is not `none` | none: a file in `changes/` (its `README.md`) |
-| Help pages, by a pull request in the `…-docs` repository | A person of the family, or who runs the server, sees or does something differently | `User documentation: feduxnet/…-docs#12` |
+| A note on what changed, in every language | An app's version is not `none` | none: a file in `changes/` (its `README.md`), which also names the help's pull request |
+| Help pages, by a pull request in the `…-docs` repository, merged right after the change; they are published with the release | A person of the family, or who runs the server, sees or does something differently | `User documentation: feduxnet/…-docs#12` |
 | Developer documentation | Other developers have to do or know something: a call, a command, a setting, a rule, the twin app | `Developer documentation:` the files, and what they have to do |
 | The architecture | An app's or the foundation's version is not `none` | `Architecture:` the chapter it fits or that was changed |
 | Libraries: up to date, free of known holes and of malware | A list of libraries, an image or an action changes | `Libraries:` each new or raised one: what for, why the code cannot do it itself, its licence, who keeps it, since when; it runs nothing when it is installed. Take no version younger than a week, unless it mends a hole. Actions, and the images we build from, by their checksum |
@@ -110,7 +111,7 @@ One row in every language: the decision, the reason, what it costs, and what was
 - **In English,** in whatever language you are spoken to: the pull request, issues, comments and reviews on GitHub. German labels and texts of the app are quoted: "…". The check `done` looks at every pull request, whoever opened it; the workflow `issues` at issues and comments by agents.
 - **Nothing old is kept working** (W-26). Keep no old call, setting or file format beside the new one, and build and test no way back to an older version. What breaks says `Version: major` in the line and in its note, always, and the note says what to do. The number is another matter: before 1.0.0 such a change raises the minor number, from 1.0.0 on the major one. Where stored data or settings have to be carried over, a migration command does it, if one is needed: it has a test of each old form it reads, and no other code knows the old form.
 - **The twin and the copies:** what both apps share is carried over, or an issue there says that it is missing.
-- **Only the tests that are needed** run for a change. A new test names in CI the files it is for.
+- **Your pull request in an app runs only a quick check,** and everything thorough runs once, in the pull request of a release (W-27). Run here what your change can break: what you miss is found days later, among the changes of others.
 - **Faults found on the way** are issues with "What happens", "Where", "How to see it again"; tasks say "What", "Why", "Other repositories", "Done when".
 - **After opening it,** watch the checks. Red is yours to mend; never by weakening a check.
 

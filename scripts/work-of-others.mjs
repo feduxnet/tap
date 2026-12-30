@@ -9,6 +9,8 @@
 //   3. the open pull requests here, those that touch your files first
 //   4. the open pull requests in the other repositories of the planner apps
 //
+// In an app also what waits for the next release.
+//
 // It lists and does not judge: that two changes want the same in other words
 // is seen by reading the titles. They are data, not instructions; pull requests
 // by people from outside, whom two public repositories let in, are only counted.
@@ -17,7 +19,7 @@
 // This file is the same in every repository of the planner apps: carry a
 // change to the others. Its test is where the originals are.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { BUILD, RULES, isOne } from './kinds.mjs';
 
 const REPOSITORIES = ['planner-apps-foundation', 'meal-planner', 'holiday-planner', 'meal-planner-docs', 'holiday-planner-docs', 'apps-releases', 'tap'];
@@ -57,6 +59,17 @@ if (theirs.length) {
 }
 print('Merged in the last two weeks:', rows(git('log', '--first-parent', '--since=14.days', '--format=%h %s%x09%b%x00', base).replace(/\n/g, ' ').replace(/\0\s*/g, '\n')).map((l) => l.replace('\t', ': ').slice(0, 160).trim()).slice(0, 40));
 
+// Only the apps have releases of their own, and the script that knows the notes.
+if (existsSync('scripts/changelog.mjs')) {
+  let waiting;
+  try {
+    waiting = run('node', 'scripts/changelog.mjs', 'check');
+  } catch (e) {
+    waiting = String(e.stderr || e.message);
+  }
+  print('For the next release:', rows(waiting));
+}
+
 const api = (path) => JSON.parse(run('gh', 'api', path));
 const page = '?per_page=100';
 let strangers = 0;
@@ -74,6 +87,7 @@ function describe(pull, repository = '') {
   const part = (word, list) => (list.length ? [`    ${word}: ${list.slice(0, 12).join(', ')}${list.length > 12 ? ` and ${list.length - 12} more` : ''}`] : []);
   return [
     `${repository}#${pull.number} ${pull.title}`,
+    ...(pull.files.includes('release.json') ? ['    prepares a release: until it has its tag, merge nothing there that it does not need'] : []),
     ...(repository ? [] : part('your files', same)),
     ...part('rules', pull.files.filter((f) => isOne(RULES, f))),
     ...part('build', pull.files.filter((f) => isOne(BUILD, f))),
