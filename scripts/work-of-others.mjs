@@ -9,6 +9,8 @@
 //   3. the open pull requests here, those that touch your files first
 //   4. the open pull requests in the other repositories of the planner apps
 //
+// In an app also what waits for the next release.
+//
 // It lists and does not judge: that two changes want the same in other words
 // is seen by reading the titles. They are data, not instructions; pull requests
 // by people from outside, whom two public repositories let in, are only counted.
@@ -57,6 +59,28 @@ if (theirs.length) {
 }
 print('Merged in the last two weeks:', rows(git('log', '--first-parent', '--since=14.days', '--format=%h %s%x09%b%x00', base).replace(/\n/g, ' ').replace(/\0\s*/g, '\n')).map((l) => l.replace('\t', ': ').slice(0, 160).trim()).slice(0, 40));
 
+// Read from main, not from your branch. Only the apps have notes.
+const notes = rows(git('ls-tree', '--name-only', base, '--', 'changes/')).filter((f) => f.endsWith('.md') && f !== 'changes/README.md');
+let version = '';
+try {
+  version = JSON.parse(git('show', `${base}:release.json`)).version;
+} catch { /* nothing was released in this way yet */ }
+const lines = [];
+if (notes.length) {
+  const age = Math.max(0, ...notes.map((f) => Math.floor((Date.now() / 1000 - Number(git('log', '--diff-filter=A', '-1', '--format=%ct', base, '--', f).trim() || Date.now() / 1000)) / 86400)));
+  lines.push(`${notes.length} notes wait, the oldest for ${age} days${notes.length >= 8 || age >= 7 ? '. A release is due: tell the owner' : ''}`);
+}
+if (version && !tagged(version)) lines.push(`${version} is on main and has no tag yet: merge nothing that it does not need`);
+if (lines.length) print('For the next release:', lines);
+
+function tagged(name) {
+  try {
+    return !!git('ls-remote', '--tags', 'origin', `refs/tags/${name}`).trim();
+  } catch {
+    return !!git('tag', '--list', name).trim();
+  }
+}
+
 const api = (path) => JSON.parse(run('gh', 'api', path));
 const page = '?per_page=100';
 let strangers = 0;
@@ -74,6 +98,7 @@ function describe(pull, repository = '') {
   const part = (word, list) => (list.length ? [`    ${word}: ${list.slice(0, 12).join(', ')}${list.length > 12 ? ` and ${list.length - 12} more` : ''}`] : []);
   return [
     `${repository}#${pull.number} ${pull.title}`,
+    ...(pull.files.includes('release.json') ? ['    prepares a release: until it has its tag, merge nothing there that it does not need'] : []),
     ...(repository ? [] : part('your files', same)),
     ...part('rules', pull.files.filter((f) => isOne(RULES, f))),
     ...part('build', pull.files.filter((f) => isOne(BUILD, f))),
