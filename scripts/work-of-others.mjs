@@ -83,13 +83,18 @@ function tagged(name) {
 
 // Every page, one after the other: behind the proxy of a cloud session "gh api
 // --paginate" can end after the first without a word.
+// 3000 is what GitHub gives of a pull request's files, and an end if something
+// answers every page alike.
+const unread = [];
 function all(path) {
   const list = [];
-  for (let page = 1; ; page++) {
+  for (let page = 1; page <= 30; page++) {
     const some = JSON.parse(run('gh', 'api', `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`));
     list.push(...some);
     if (some.length < 100) return list;
   }
+  unread.push(path);
+  return list;
 }
 let strangers = 0;
 const fromHere = (list, isStranger) => list.filter((p) => !isStranger(p) || (strangers++, false));
@@ -125,6 +130,7 @@ try {
   print('Open pull requests here:', open(here).filter((p) => p.head !== own).sort((a, b) => overlap(b) - overlap(a)).flatMap((p) => describe(p)));
   const others = REPOSITORIES.map((name) => `${here.split('/')[0]}/${name}`).filter((r) => r !== here);
   print('Open pull requests in the other repositories:', others.flatMap((r) => open(r).flatMap((p) => describe(p, r.split('/')[1]))));
+  for (const path of unread) console.log(`\n${path}: more than 3000, the rest is not read.`);
   if (strangers) console.log(`\n${strangers} more from outside, not shown.`);
 } catch (e) {
   console.error(`\nThe open pull requests could not be read, look at them on GitHub: ${String(e.stderr || e.message).trim().slice(0, 200)}`);
