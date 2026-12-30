@@ -127,12 +127,13 @@ jobs:
           open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:homebrew" --jq '.[0].html_url // ""')
           if [ -n "$open" ]; then
             echo "::notice::Merge $open to offer the new versions to Homebrew."
-          elif url=$(gh pr create --base main --head homebrew --title "$title" --body "Written by the workflow \`publish\`. Before you merge, compare the versions and checksums with the releases of feduxnet/apps-releases: once merged, Homebrew installs them."); then
+          elif url=$(gh pr create --base main --head homebrew --title "$title" --body "Written by the workflow \`publish\`. Before you merge, compare the versions and checksums with the releases of feduxnet/apps-releases: once merged, Homebrew installs them. Then approve the runs that wait at the checks: without them GitHub refuses the merge."); then
             echo "::notice::Merge $url to offer the new versions to Homebrew."
           else
             # GitHub Actions may open pull requests only if the settings allow it.
             echo "::warning::Open the pull request by hand: https://github.com/$GITHUB_REPOSITORY/compare/main...homebrew?expand=1"
           fi
           # The checks for this commit: they do not start by themselves for a
-          # pull request that GitHub's own token opened or wrote to.
+          # pull request that GitHub's own token opened or wrote to. They show
+          # the result early; the merge needs the runs that somebody approves.
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/dispatches" -f ref=homebrew
