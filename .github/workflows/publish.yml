@@ -134,5 +134,6 @@ jobs:
             echo "::warning::Open the pull request by hand: https://github.com/$GITHUB_REPOSITORY/compare/main...homebrew?expand=1"
           fi
           # The checks for this commit: they do not start by themselves for a
-          # pull request that GitHub's own token opened or wrote to.
+          # pull request that GitHub's own token opened or wrote to. They show
+          # the result early; the merge needs the runs that somebody approves.
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/dispatches" -f ref=homebrew
