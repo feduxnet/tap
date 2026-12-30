@@ -76,8 +76,12 @@ $linux_amd64
 RUBY
 
 # The server keeps its settings in a file of its own, etc/PLANNER/PLANNER.conf,
-# and finds out by itself that it came from Homebrew. A PLANNER.env from an
-# older version it takes over at its first start: the formula leaves it alone.
+# and finds out by itself that it came from Homebrew. A PLANNER.env from
+# before 0.3.0 it does not read any more, and with one and no settings file it
+# does not start: the command "PLANNER migrate" takes it over, once, and the
+# caveats name it. The formula leaves the old file alone. Only the meal
+# planner 0.3.0 took it over by itself; brew.sh writes the newest release
+# alone, and that is a later one.
 cat <<RUBY
   def install
     # The release's file is the server itself, under the name of its machine.
@@ -96,6 +100,12 @@ cat <<RUBY
       Set the server up, with your own name and its certificate:
         $planner settings set public-address=$host:$port$listen certificate=FILE certificate-key=FILE find-in-home-network=on
       Then start it with: brew services start $planner
+      Coming from a version before 0.3.0? The server does not read the old
+      settings any more. Take them over once, as the user who started the service:
+        $planner migrate
+        brew services restart $planner
+      More about it:
+        https://feduxnet.github.io/$planner-docs/en/server/update-and-logs/#settings-file
       This version's release:
         $releases/tag/$planner-v$version
     CAVEATS

@@ -119,6 +119,8 @@ for x in "holiday-planner:holiday planner:$usual" "meal-planner:meal planner:$us
   check grep -qxF "    run [opt_bin/\"$planner\", \"--read-only-settings\", \"$fixed\"]" "$formula"
   name="the $words's formula writes no settings and knows no variable"
   check bash -c "! grep -qE '(HP|MP)_|\\.env|settings\\.write' '$formula'"
+  name="the $words's formula names the command that takes settings from before 0.3.0 over, and the restart after it"
+  check bash -c "grep -A3 'before 0\\.3\\.0' '$formula' | grep -A1 -xF '        $planner migrate' | grep -qxF '        brew services restart $planner'"
   name="the $words's formula makes the folders of its settings and its data, for the user alone"
   check bash -c "grep -qxF '    [etc/\"$planner\", var/\"$planner\"].each do |folder|' '$formula' && grep -qxF '      folder.chmod 0700' '$formula'"
 done
