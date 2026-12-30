@@ -24,5 +24,6 @@ This repository is what a family installs the planner apps from: Homebrew and ap
 ## Faults found on the way
 
 - **Write every fault down** as an issue in the repository it is in, as soon as it is found: what happens, where, how to see it again. Look first whether it is there already.
+- **A fault that a person tells you** in a conversation is an issue before you mend it: seen on the preview, with pictures of it, and clarified with `superpowers:brainstorming`. How to do it: the skill `definition-of-done`, "A fault somebody tells you".
 - **The task comes first,** the faults after it. A fault goes first only if it has a direct effect on the task, for example because it breaks its tests or its CI.
 - **The pull request that mends one names it** (`Closes #55`).
