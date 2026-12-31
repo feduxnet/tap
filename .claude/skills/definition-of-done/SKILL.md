@@ -42,8 +42,13 @@ A layout is cheap to change in a picture and dear to change in two apps. So a ch
 | XL | Several screens in a row, such as a wizard | The same, for every step; cut into smaller issues |
 
 - **The issue says it:** `Size: L`, with what makes it so. What changes no screen has no size; in the help and on GitHub only layout and navigation count, not a page of text. A part has the size of the whole it was cut from: one mockup and one yes cover all parts.
-- **The mockup** shows phone and wide and every state a person can meet, with made-up data and the real files of the design system. If two ways are worth considering, it shows both. It lies under `docs/mockups/`, in a folder named after its subject, and is linked in the issue. A draft pull request with nothing but the mockup is allowed before the yes. What it leaves out, it says.
-- **Nothing is built before the yes,** also if nobody can answer: here the plan is no way around it. The yes is the owner's, given after seeing this mockup: quote it in the issue's text, with the link to the mockup: who builds from the issue may see only that text. "Go on" to something else, or an `approved` from before the mockup, is none.
+- **The mockup** shows phone and wide and every state a person can meet, with made-up data, in the Planner design system. Each way worth considering is a design of its own, with a letter and a name ("A, one page"). Its pictures lie under `docs/mockups/`, in a folder named after its subject. A draft pull request with nothing but the mockup is allowed before the yes. What it leaves out, it says.
+- **It is drawn in Claude Design,** where a session has it (the artifact type "Design"): one canvas for the issue, one artboard for each design and width, with the colours, type and sizes of `design-system/tokens/tokens.json` in the foundation and no look of its own. Always from size L on; below it when more than one way is worth showing. The folder gets a picture of each design, from the canvas's export or as your session sees the canvas, and a note with the canvas's link: a canvas belongs to one account and can change after the yes, the repository keeps what was seen. No Claude Design, as in a workflow in CI: an HTML page with the real files of the design system, and a script that takes its pictures.
+- **The possible designs are shown in the issue,** not only linked: a comment with a picture of each, what it gains and costs, and which one you propose. If only one way is worth considering, it says why.
+- **Nothing is built before the yes,** also if nobody can answer: here the plan is no way around it. The yes is the owner's, given after seeing these designs. "Go on" to something else, or an `approved` from before them, is none.
+- **The chosen design stands in the issue's text:** a line `Design: A, one page`, the quoted yes, the mockup's folder, the link to the comment with the pictures, and why each other design was turned down. Who builds from the issue may see only that text.
+- **The pull request that builds it shows the chosen design beside a picture of what was built,** in its text. Below size L it shows the pictures it brings.
+- **A picture is shown by its commit,** pushed first, never by a branch, which goes: `![A, wide](https://github.com/feduxnet/<repository>/blob/<commit>/docs/mockups/<folder>/<file>.png?raw=true)`. In an issue it stands in a comment: the planners' workflow writes an issue's text anew and turns a picture there into words; a link stays. `tap` and `apps-releases` are public: show nothing there that lies in a private repository.
 
 ## First: what did others do?
 
@@ -73,7 +78,7 @@ Load the skill at the start of its stage. Where a skill is not installed, do wha
 
 | Stage | Skill | Done when | Line in the pull request |
 | --- | --- | --- | --- |
-| 1 Design | `superpowers:brainstorming`; for a screen also `frontend-design:frontend-design` | What is wanted and why is clear. The architecture, the design guide and the threat model (where the repository has them) were read for it | `Skills in design:` |
+| 1 Design | `superpowers:brainstorming`; for a screen also Claude Design ("Mockup first"), or `frontend-design:frontend-design` where a session has none | What is wanted and why is clear. The architecture, the design guide and the threat model (where the repository has them) were read for it | `Skills in design:` |
 | 2 Plan | `superpowers:writing-plans` | A plan stands **before the first file is changed**: in `docs/superpowers/plans/`, for a small change in the pull request's text | `Skills in planning:` |
 | 3 Build | `superpowers:test-driven-development`; for a fault `superpowers:systematic-debugging` first | For each behaviour a test failed first, then passed | `Skills in building:` |
 | 4 Check | `simplify`, then `superpowers:verification-before-completion` | The checks named in `AGENTS.md` ran after the last change and passed. Code, tests, texts and files that nothing uses any more are gone | `Skills in checking:` |
@@ -163,4 +168,5 @@ Agent session: … (what `node scripts/session.mjs` prints)
 | "The documentation follows later" | Open its pull request now and name it |
 | "axe is green, so it is accessible" | axe does not know whether a name says the right thing. Do the part by hand |
 | "The mockup would only show what I build anyway" | From size L on, show it and wait. Changing the picture takes minutes |
+| "The folder is linked, that is enough" | Show the designs in the issue, and the chosen one in the pull request. A picture is looked at, a folder behind a link is not |
 | "I tested it afterwards" | Then take the code out, see the test fail, and put it back |
