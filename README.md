@@ -32,6 +32,8 @@ The workflow [`publish`](.github/workflows/publish.yml) writes both: the branch 
 
 This repository is not called `homebrew-tap`, so `brew tap` needs its address: `https://github.com/feduxnet/tap`. `meal-planner` is the server, for macOS and Linux; `meal-planner-app` is the app, for a Mac with Apple silicon. Formula and cask name the checksum of each file, so Homebrew installs only what the release held when they were written. If a release holds no app for the Mac, the cask stays at the version before.
 
+`brew uninstall --zap` also moves what the app keeps on the Mac to the Trash, the data of the app's own server included. Without `--zap` everything stays. The list is in `scripts/cask.sh`; a new place in the app belongs there too. What a server that runs by itself keeps is never on it, not even in the folder that a server started by hand shares with the app. Homebrew cannot remove entries in the keychain.
+
 A server looks once an hour whether the formula here names a newer version than its own, and says so in its log and in the settings of the family's apps. Each planner's server knows from where its program lies that it came from Homebrew. So the apps show the right commands. What the setting `updates` does is in the help.
 
 ## apt

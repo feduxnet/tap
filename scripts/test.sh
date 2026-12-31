@@ -110,6 +110,45 @@ for x in holiday-planner:0.10.0:HolidayPlanner.app:HolidayPlanner meal-planner:1
   name="$planner: formula and cask are Ruby"
   check bash -c "ruby -c '$formula' && ruby -c '$cask'"
 done
+
+# What the casks remove, read as Homebrew reads them: as Ruby. Prints the names
+# of the stanzas, then what zap is told, one "directive value" a line.
+cat > "$t/read-cask.rb" <<'RUBY'
+class Reader < BasicObject
+  attr_reader :stanzas, :zapped
+  def initialize = (@stanzas, @zapped = [], [])
+  def appdir = "/Applications"
+  def zap(**directives)
+    @stanzas << :zap
+    directives.each { |directive, values| [*values].each { |value| @zapped << "#{directive} #{value}" } }
+  end
+  def method_missing(name, *, **, &) = @stanzas << name
+end
+def cask(_token, &)
+  reader = Reader.new
+  reader.instance_eval(&)
+  puts reader.stanzas.uniq.join(" "), reader.zapped
+end
+load ARGV.fetch(0)
+RUBY
+for x in holiday-planner:HolidayPlanner meal-planner:MealPlanner; do
+  IFS=: read -r planner folder <<< "$x"
+  ruby "$t/read-cask.rb" "$t/tap/Casks/$planner-app.rb" > "$t/removes" || true
+  support="~/Library/Application Support"; id="net.fedux.apps.$planner"
+  name="$planner: only zap removes data, never a plain uninstall, an upgrade or a reinstall"
+  check test "$(head -n 1 "$t/removes")" = "version sha256 url name desc homepage depends_on app zap caveats"
+  name="$planner: zap quits the app and moves to the Trash what the app keeps, and nothing else"
+  check test "$(tail -n +2 "$t/removes")" = "quit $id
+trash $support/$planner
+trash $support/$folder/app.lock
+trash $support/$folder/device
+trash $support/$folder/server
+trash ~/Library/Caches/$id
+trash ~/Library/HTTPStorages/$id
+trash ~/Library/Preferences/$id.plist
+trash ~/Library/Saved Application State/$id.savedState
+rmdir $support/$folder"
+done
 hp="$t/tap/Formula/holiday-planner.rb"; mp="$t/tap/Formula/meal-planner.rb"
 usual="listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"
 for x in "holiday-planner:holiday planner:$usual" "meal-planner:meal planner:$usual,ai-command,recipe-sites"; do
