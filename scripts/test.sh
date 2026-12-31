@@ -135,7 +135,7 @@ for x in holiday-planner:HolidayPlanner meal-planner:MealPlanner; do
   IFS=: read -r planner folder <<< "$x"
   ruby "$t/read-cask.rb" "$t/tap/Casks/$planner-app.rb" > "$t/removes" || true
   support="~/Library/Application Support"; id="net.fedux.apps.$planner"
-  name="$planner: only zap removes data, never a plain uninstall, an upgrade or a reinstall"
+  name="$planner: the cask has zap and no other stanza that could remove data"
   check test "$(head -n 1 "$t/removes")" = "version sha256 url name desc homepage depends_on app zap caveats"
   name="$planner: zap quits the app and moves to the Trash what the app keeps, and nothing else"
   check test "$(tail -n +2 "$t/removes")" = "quit $id
