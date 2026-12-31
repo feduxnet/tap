@@ -30,10 +30,25 @@ import { notEnglish } from './english.mjs';
 import { BUILD, LIBRARIES, RULES, isOne } from './kinds.mjs';
 import { SESSION, personalIn } from './personal.mjs';
 
+// One line, whatever it holds: a line break in a file's name would start a line
+// that GitHub reads as a command. Also for what stops this script.
+const complain = (problem) => console.log(`::error::${problem.replace(/%/g, '%25').replace(/\p{Cc}/gu, ' ')}`);
+process.on('uncaughtException', (e) => {
+  complain(`The check stopped: ${e.stack}`);
+  process.exit(1);
+});
+
 const base = process.argv[2];
 if (!base) throw new Error('the base to compare with is missing, such as origin/main');
 const { PR_TITLE, PR_BODY, PR_AUTHOR, PR_BRANCH, GITHUB_EVENT_PATH } = process.env;
-const event = PR_BODY === undefined && GITHUB_EVENT_PATH ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')).pull_request : {};
+const event = PR_BODY === undefined && GITHUB_EVENT_PATH ? eventOf(GITHUB_EVENT_PATH) : {};
+function eventOf(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')).pull_request;
+  } catch { // the error itself quotes the text
+    throw new Error("GitHub's event cannot be read");
+  }
+}
 const title = PR_TITLE ?? event.title ?? '';
 const body = PR_BODY ?? event.body ?? '';
 const author = PR_AUTHOR ?? event.user?.login ?? '';
@@ -44,7 +59,10 @@ const branch = PR_BRANCH ?? event.head?.ref ?? '';
 // (claude-issues) has the second name too, and is held to the rules.
 const itsOwnText = author === 'dependabot[bot]' || (author === 'github-actions[bot]' && branch === 'homebrew');
 
-const git = (...args) => execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1 << 30 });
+const git = (...args) => execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] });
+// -z: without it, Git writes a name with a quotation mark, a backslash or a
+// line break inside quotation marks, and it no longer begins with its folder.
+const namesOf = (command, ...args) => git(command, '-z', ...args).split('\0').filter(Boolean);
 const asked = JSON.parse(readFileSync('done.json', 'utf8'));
 const problems = [];
 
@@ -93,18 +111,18 @@ for (const [what, text] of [['title', title], ['text', body]]) {
   if (notEnglish(text)) problems.push(`The pull request's ${what} is not in English. Quote German labels and texts of the app: "…" or \`…\`.`);
 }
 
-const changed = git('diff', '--name-only', `${base}...HEAD`).split('\n').filter(Boolean);
-if ((asked.screens ?? []).some((pattern) => changed.some((file) => new RegExp(pattern).test(file)))) {
+const changed = namesOf('diff', '--name-only', `${base}...HEAD`);
+if ((asked.screens ?? []).some((pattern) => changed.some((file) => new RegExp(pattern, 's').test(file)))) {
   line('Design check', 'Mono and Colour, light and dark, 390 and 1280 wide; what could not be checked', words, false);
   line('Accessibility', 'what the check for barriers found, and what was looked at by hand: keyboard, names, large text; what could not be checked', words, false);
 }
 
 // Actions, in the workflows and in actions of our own: "uses: name@what".
-const isFlow = (file) => /^\.github\/(workflows|actions)\/.*\.ya?ml$/.test(file);
+const isFlow = (file) => /^\.github\/(workflows|actions)\/.*\.ya?ml$/s.test(file);
 const actions = (text) => [...text.matchAll(/(?:^|[\s{,"'])uses["']?\s*:\s*["']?([^\s"'#,}]+)/gm)].map((m) => m[1]).filter((uses) => !uses.startsWith('./'));
-const flows = git('ls-files', '.github').split('\n').filter(isFlow);
+const flows = namesOf('ls-files', '.github').filter(isFlow);
 const used = new Map(flows.map((file) => [file, actions(readFileSync(file, 'utf8').replace(/^\s*#.*$/gm, ''))]));
-const before = new Set(git('ls-tree', '-r', '--name-only', base, '.github').split('\n').filter(isFlow).flatMap((file) => actions(git('show', `${base}:${file}`))));
+const before = new Set(namesOf('ls-tree', '-r', '--name-only', base, '.github').filter(isFlow).flatMap((file) => actions(git('show', `${base}:${file}`))));
 
 if (changed.some((file) => isOne(LIBRARIES, file)) || [...used.values()].flat().some((uses) => !before.has(uses))) {
   line('Libraries', 'each new or raised one, what it is for, its licence, who keeps it, and whether it runs anything when it is installed', words);
@@ -119,9 +137,9 @@ for (const [file, all] of used) {
 // New rules and a new build are for this change too. What only raises a
 // library or an action is not one of them: those come too often.
 const newer = new Set();
-for (const commit of git('log', '--no-merges', '--no-renames', '--name-only', '--format=%x00%ae', `HEAD..${base}`).split('\0').slice(1)) {
-  const [by, ...files] = commit.split('\n').filter(Boolean);
-  if (!by.includes('dependabot[bot]')) for (const f of files) if (isOne(RULES, f) || isOne(BUILD, f)) newer.add(f);
+for (const row of git('log', '--no-merges', '--format=%H %ae', `HEAD..${base}`).split('\n').filter(Boolean)) {
+  if (row.includes('dependabot[bot]')) continue;
+  for (const f of namesOf('show', '--format=', '--no-renames', '--name-only', row.split(' ')[0])) if (isOne(RULES, f) || isOne(BUILD, f)) newer.add(f);
 }
 if (newer.size) problems.push(`main has new rules or a new build that this branch lacks: ${[...newer].slice(0, 10).join(', ')}${newer.size > 10 ? ` and ${newer.size - 10} more` : ''}. Merge main, read them, and follow them (node scripts/work-of-others.mjs).`);
 
@@ -129,7 +147,7 @@ if (newer.size) problems.push(`main has new rules or a new build that this branc
 
 if (asked.notes && version) {
   const LEVELS = ['patch', 'minor', 'major'];
-  const notes = git('diff', '--name-only', '--diff-filter=AMR', `${base}...HEAD`, '--', 'changes/').split('\n').filter((f) => f.endsWith('.md') && f !== 'changes/README.md');
+  const notes = namesOf('diff', '--name-only', '--diff-filter=AMR', `${base}...HEAD`, '--', 'changes/').filter((f) => f.endsWith('.md') && f !== 'changes/README.md');
   const highest = Math.max(-1, ...notes.map((f) => LEVELS.indexOf(readFileSync(f, 'utf8').match(/^version:\s*(\w+)/m)?.[1])));
   if (released && !notes.length) problems.push('What is released needs a note on what changed: a file in changes/ (see changes/README.md).');
   else if (notes.length && LEVELS[highest] !== version) problems.push(`The text says "Version: ${version}", the notes in changes/ say ${LEVELS[highest] ?? 'no known version'}.`);
@@ -160,10 +178,11 @@ for (const commit of git('log', '--format=%H', `${base}..HEAD`).split('\n').filt
   const show = (...args) => git('show', '--format=', '--no-renames', '--diff-merges=remerge', ...args, commit);
   for (const name of show('--name-only', '-z').split('\0').filter(Boolean)) look(`A file's name in commit ${short}`, name);
   // --text: no .gitattributes hides a file. A picture is known by its zeros.
-  // Of a merge, only what the merge itself changed.
-  for (const part of show('--text', '--unified=0', '--no-color', '--no-ext-diff', '--dst-prefix=b/').split(/^(?=diff --git )/m)) {
-    const [head, ...hunks] = part.split(/^(?=@@ )/m);
-    const file = head.match(/^\+\+\+ "?b\/(.*?)"?\t?$/m)?.[1];
+  // Of a merge, only what the merge itself changed. No flag m: for it a line
+  // also ends at \r and U+2028, for Git only at \n.
+  for (const part of show('--text', '--unified=0', '--no-color', '--no-ext-diff', '--dst-prefix=b/').split(/(?<=\n)(?=diff --git )/)) {
+    const [head, ...hunks] = part.split(/(?<=\n)(?=@@ )/);
+    const file = head.match(/\n\+\+\+ "?b\/([^\n]*?)"?\t?\n/)?.[1];
     if (!file || part.includes('\0') || /(^|\/)(package-lock\.json|go\.sum)$/.test(file)) continue;
     for (const hunk of hunks) {
       let number = Number(hunk.match(/\+(\d+)/)[1]);
@@ -172,7 +191,7 @@ for (const commit of git('log', '--format=%H', `${base}..HEAD`).split('\n').filt
   }
 }
 
-for (const problem of [...new Set(problems)]) console.log(`::error::${problem.replace(/%/g, '%25')}`);
+for (const problem of new Set(problems)) complain(problem);
 if (problems.length) {
   console.log('\nWhat each line is for: .claude/skills/definition-of-done/SKILL.md. After a change of the text this check runs again by itself.');
   process.exit(1);
