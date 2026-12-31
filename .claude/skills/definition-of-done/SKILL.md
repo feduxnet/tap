@@ -1,6 +1,6 @@
 ---
 name: definition-of-done
-description: Use when a new requirement or wish for the planner apps comes up, when starting any change in one of their repositories, however small or urgent, and again before opening or updating its pull request, when the check "done" is red, or when writing an issue.
+description: Use when a new requirement or wish for the planner apps comes up, when somebody tells you a fault or shows you a screenshot of one, when starting any change in one of their repositories, however small or urgent, and again before opening or updating its pull request, when the check "done" is red, or when writing an issue.
 ---
 
 # Definition of done
@@ -28,7 +28,26 @@ gh api -X POST repos/feduxnet/<first>/issues/<number>/sub_issues -F sub_issue_id
 - `apps-releases` and `tap` are public: write there only what everybody may read, and so that it makes sense without the linked issue.
 - You cannot reach one of the repositories? Say in the first issue which issue is still missing.
 
-A fault is an issue too, in its own form (below). A mended word or a raised library needs none: `Issue: not needed, because …`.
+A fault is an issue too, in its own form (next section). A raised library, or a wrong word that you found yourself, needs none: `Issue: not needed, because …`. A wrong word that a person tells you is a fault.
+
+## A fault somebody tells you
+
+"Ticking a thing jumps to the top", "it looks weird", a screenshot: a person tells you a fault in a conversation. **It becomes an issue before you mend anything,** however small or urgent; in a hurry each part of the issue is one line, none is left out. One fault, one issue, in the repository it is in. In this order:
+
+1. **Is it there already?** Look through the issues and the open pull requests, and run `work-of-others.mjs` (below).
+2. **See it on the preview,** at the width of the person's device (not known: 390 and 1280, for an iPad 820 and 1180), and take pictures of it. The preview runs `main` with a made-up family; its address is in the planner's `docs/development.md`, section "Preview …". If it asks you for a password or does not answer, take the development server, on `main` (`make web`, then `make dev`). A page of the help you see with `hugo server`, or, where Hugo is missing, on the published help; the design system on its own pages. **Nothing to see there** (a command, the apps for iPhone, iPad and Mac, `tap`)? The issue says so, and what you looked at instead.
+3. **Write the issue** with every part of the form `fault.md`. What you do not know stands there as open, never as a guess that reads like a fact. Not to be seen on `main`? Say so: it may be mended already and wait for a release.
+4. **Clarify it** with `superpowers:brainstorming`, in the conversation: ask what the person's picture, the preview and the code do not answer, one question at a time, with your recommendation. What should happen instead? Browser or app, which device, which version? If the person is about to leave, ask the most important one at once, before step 1. The answer and its reason go into the issue, as a comment; what should happen, also into its text.
+5. **Then mend it,** with `superpowers:systematic-debugging` first. The issue is the design (stage 1) and needs no approval if it is plain what should happen; stage 2 is a short plan, or the reason why none is needed. A mend of size L or more waits for its mockup and the yes all the same (next section). Once you mend it, an owner in a hurry gets the draft early, with the lines of the open stages empty.
+
+| You asked, nobody answers, and … | Do |
+| --- | --- |
+| it is plain what should happen, and you saw the fault or found its cause | Write your assumption into the issue and go on |
+| the complaint is unclear, or you can neither see the fault nor find its cause | Mend nothing. The issue waits with its question, and you say so. Another fault that is clear does not wait for it |
+
+**The workflow `claude-issues`** in the planners answers a new issue, and each change of its text, by itself, and may then mend the fault. Your comments do not start it; it reads them when it next runs. Before you begin and before you open your draft, look at the issue for its comment "Claude is mending it now", and for its draft from a branch `claude/issue-<number>-…`: wait for that draft, which takes up to 90 minutes, and build on it, or say in both why there are two. The owner decides which one stays.
+
+**The pictures** are the preview's, before the mend; for a jump or a delay one before and one after, with what you measured. Before you write the issue, make your branch, commit them to `docs/mockups/fault-<two or three words>/` in the repository of the screen and push: the issue links them by the commit, as a link and not embedded: the workflow turns an embedded one into text. If the GitHub connection of your session spoils the link, name the path. In a public repository (`tap`, `apps-releases`) link nothing from a private one: say in words what is seen. These pictures are no change in the sense of stage 2. If your session has only one branch, they go there, and its pull request says so. They do not stand in for the pictures of the mended screen, which go to `pr-NN/` as always. **The person's own screenshot stays out of GitHub,** it may show the family's data or a home folder: say in words what it shows.
 
 ## Mockup first, from size L on
 
@@ -127,7 +146,7 @@ One row in every language: the decision, the reason, what it costs, and what was
 - **Nothing old is kept working** (W-26). Keep no old call, setting or file format beside the new one, and build and test no way back to an older version. What breaks says `Version: major` in the line and in its note, always, and the note says what to do. The number is another matter: before 1.0.0 such a change raises the minor number, from 1.0.0 on the major one. Where stored data or settings have to be carried over, a migration command does it, if one is needed: it has a test of each old form it reads, and no other code knows the old form.
 - **The twin and the copies:** what both apps share is carried over, or an issue there says that it is missing.
 - **Your pull request in an app runs only a quick check,** with a change of `ios/` also the tests of the native app's core once it is ready, and everything thorough runs once, in the pull request of a release (W-27). Run here what your change can break: what you miss is found days later, among the changes of others.
-- **Faults found on the way** are issues with "What happens", "Where", "How to see it again"; tasks say "What", "Why", "Other repositories", "Done when".
+- **Faults found on the way** are issues with "What happens", "Where", "How to see it again", and where you know or can show it "What should happen" and "Pictures"; tasks say "What", "Why", "Other repositories", "Done when".
 - **After opening it,** watch the checks. Red is yours to mend; never by weakening a check.
 
 ## Example
@@ -158,6 +177,7 @@ Agent session: … (what `node scripts/session.mjs` prints)
 | "It is urgent" / "It is one line" | The same rows; a small change has small answers |
 | "The check is green, so it is done" | The check reads words. Do what they say |
 | "I reviewed it myself" | That is stage 5. Stage 6 is somebody who did not build it |
+| "It is only a small bug, I mend it and tell them" | The issue first, with a picture of the preview. Then the mend |
 | "Nobody else is working on this" | Run the list. It takes seconds |
 | "The owner told me in the conversation, that is enough" | Write the issue. The next agent was not there |
 | "The documentation follows later" | Open its pull request now and name it |
