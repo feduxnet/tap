@@ -7,7 +7,7 @@ about: Something new, a question to decide, or work to do
 
 ## What
 
-<!-- If a screen changes: "Size: S", M, L or XL, and why. From L on a mockup comes before building (skill definition-of-done) -->
+<!-- If a screen changes: "Size: S", M, L or XL, and why. From L on a mockup comes before building: the possible designs in a comment, the chosen one here as "Design: …" (skill definition-of-done) -->
 
 ## Why
 
