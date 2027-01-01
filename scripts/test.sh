@@ -107,6 +107,8 @@ for x in holiday-planner:0.10.0:HolidayPlanner.app:HolidayPlanner meal-planner:1
   name="$planner: the cask names the app, its address and its checksum"
   sum=$(sha256sum "$b/$tag/$planner-app-mac-arm64.zip" | cut -d' ' -f1)
   check bash -c "grep -qxF '  url \"$url/$planner-app-mac-arm64.zip\"' '$cask' && grep -qxF '  sha256 \"$sum\"' '$cask' && grep -qxF '  app \"$app\"' '$cask'"
+  name="$planner: the cask asks for macOS 26 or newer in the form that Homebrew does not call deprecated"
+  check test "$(grep 'macos' "$cask")" = "  depends_on macos: :tahoe"
   name="$planner: formula and cask are Ruby"
   check bash -c "ruby -c '$formula' && ruby -c '$cask'"
 done
