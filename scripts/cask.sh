@@ -32,6 +32,7 @@ app=$(unzip -Z1 "$zip" | awk -F/ '$1 ~ /\.app$/ { print $1 }' | sort -u)
 # A server that somebody runs by hand keeps its settings and its data in
 # $folder as well: of that folder only the app's own files are named, and the
 # folder goes only if nothing else is in it.
+# deleting.json is the app's mark that it has begun to delete its data.
 support="~/Library/Application Support"
 id=net.fedux.apps.$planner
 
@@ -56,6 +57,8 @@ cask "$planner-app" do
       trash: [
         "$support/$planner",
         "$support/$folder/app.lock",
+        "$support/$folder/deleting.json",
+        "$support/$folder/deleting.json.new",
         "$support/$folder/device",
         "$support/$folder/server",
         "~/Library/Caches/$id",

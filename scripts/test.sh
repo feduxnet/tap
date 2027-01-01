@@ -141,6 +141,8 @@ for x in holiday-planner:HolidayPlanner meal-planner:MealPlanner; do
   check test "$(tail -n +2 "$t/removes")" = "quit $id
 trash $support/$planner
 trash $support/$folder/app.lock
+trash $support/$folder/deleting.json
+trash $support/$folder/deleting.json.new
 trash $support/$folder/device
 trash $support/$folder/server
 trash ~/Library/Caches/$id
