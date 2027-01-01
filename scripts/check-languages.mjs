@@ -21,12 +21,18 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allowedIn, complain, complainWhenStopped, jsonOf, shown } from './personal.mjs';
 
+complainWhenStopped('check-languages.mjs');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const { languages, documents, notTranslated = {} } = JSON.parse(readFileSync(join(root, 'languages.json'), 'utf8'));
+const { languages, documents, notTranslated = {} } = jsonOf(join(root, 'languages.json'), 'languages.json');
 const codes = Object.keys(languages);
 const fix = process.argv.includes('--fix');
 const problems = [];
+const allowed = allowedIn(join(root, '.personalignore'));
+const say = (value) => shown(String(value), allowed);
+// problem`${file}: …`: a name, a link or a word in code that holds something personal is not said.
+const problem = (words, ...values) => problems.push(String.raw({ raw: words }, ...values.map(say)));
 
 const inLanguage = (file, lang, first) => (lang === first ? file : file.replace(/(\.[a-z0-9]+)$/, `.${lang}$1`));
 // "guide.de.md" → "guide.md", for any of the languages.
@@ -87,21 +93,22 @@ const outside = (target) => /^[a-z][a-z0-9+.-]*:/i.test(target) || target.starts
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 // 1. Every document is known, so that a new one is not forgotten.
-const tracked = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*.md'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(join(root, f)));
+// -z: without it, Git writes some names in quotation marks, and those are no files.
+const tracked = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z', '*.md'], { cwd: root, encoding: 'utf8' }).split('\0').filter((f) => f && existsSync(join(root, f)));
 const excused = (file) => Object.keys(notTranslated).some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
 for (const file of tracked) {
   if (excused(file) || file in documents) continue;
   if (plain(file) !== file && plain(file) in documents) continue;
-  problems.push(`${file}: languages.json does not name it: put it under "documents", or under "notTranslated" with the reason`);
+  problem`${file}: languages.json does not name it: put it under "documents", or under "notTranslated" with the reason`;
 }
 
 for (const [file, first] of Object.entries(documents)) {
-  if (!(first in languages)) { problems.push(`languages.json: ${file} is in "${first}", which is not one of the languages`); continue; }
-  if (!existsSync(join(root, file))) { problems.push(`${file}: languages.json names it, and it is not there`); continue; }
+  if (!(first in languages)) { problem`languages.json: ${file} is in "${first}", which is not one of the languages`; continue; }
+  if (!existsSync(join(root, file))) { problem`${file}: languages.json names it, and it is not there`; continue; }
   const original = parseFile(file);
   for (const lang of codes) {
     const own = inLanguage(file, lang, first);
-    if (!existsSync(join(root, own))) { problems.push(`${own}: missing (${languages[lang]} of ${file})`); continue; }
+    if (!existsSync(join(root, own))) { problem`${own}: missing (${languages[lang]} of ${file})`; continue; }
 
     // 2. The line that leads to the other languages, under the title.
     const lines = read(own).split('\n');
@@ -114,7 +121,7 @@ for (const [file, first] of Object.entries(documents)) {
         lines.splice(title + 1, old ? 2 : 0, '', wanted);
         writeFileSync(join(root, own), lines.join('\n'));
         parsed.delete(own);
-      } else problems.push(`${own}: the third line must be: ${wanted}`);
+      } else problem`${own}: the third line must be: ${wanted}`;
     }
 
     // 3. Every link leads somewhere, and stays in its language.
@@ -123,38 +130,45 @@ for (const [file, first] of Object.entries(documents)) {
       if (outside(target)) continue;
       const [path, anchor] = target.split('#').map(decodeURIComponent);
       const to = path ? posix.normalize(posix.join(posix.dirname(own), path)) : own;
-      if (!existsSync(join(root, to))) { problems.push(`${own}: ${target} leads to no file`); continue; }
+      if (!existsSync(join(root, to))) { problem`${own}: ${target} leads to no file`; continue; }
       const base = plain(to);
-      if (base !== plain(own) && base in documents && to !== inLanguage(base, lang, documents[base])) problems.push(`${own}: ${target} leads to another language`);
-      if (anchor && to.endsWith('.md') && !parseFile(to).anchors.has(anchor)) problems.push(`${own}: ${target} leads to no heading`);
+      if (base !== plain(own) && base in documents && to !== inLanguage(base, lang, documents[base])) problem`${own}: ${target} leads to another language`;
+      if (anchor && to.endsWith('.md') && !parseFile(to).anchors.has(anchor)) problem`${own}: ${target} leads to no heading`;
     }
 
     // 4. The same document: compared with the one written first.
     if (lang === first) continue;
     if (!same(original.headings, page.headings)) {
       const at = original.headings.findIndex((h, i) => h !== page.headings[i]);
-      problems.push(`${own}: other headings than ${file} (${page.headings.length}, not ${original.headings.length}; the first that differs is number ${(at < 0 ? original.headings.length : at) + 1})`);
+      problem`${own}: other headings than ${file} (${page.headings.length}, not ${original.headings.length}; the first that differs is number ${(at < 0 ? original.headings.length : at) + 1})`;
     }
-    if (original.rows !== page.rows) problems.push(`${own}: ${page.rows} table rows, ${file} has ${original.rows}`);
-    if (original.items !== page.items) problems.push(`${own}: ${page.items} list items, ${file} has ${original.items}`);
-    if (!same(original.fences, page.fences)) problems.push(`${own}: other code blocks than ${file}`);
-    else original.commands.forEach((c, i) => { if (c !== page.commands[i]) problems.push(`${own}: code block ${i + 1} with commands differs from ${file}`); });
+    if (original.rows !== page.rows) problem`${own}: ${page.rows} table rows, ${file} has ${original.rows}`;
+    if (original.items !== page.items) problem`${own}: ${page.items} list items, ${file} has ${original.items}`;
+    if (!same(original.fences, page.fences)) problem`${own}: other code blocks than ${file}`;
+    else original.commands.forEach((c, i) => { if (c !== page.commands[i]) problem`${own}: code block ${i + 1} with commands differs from ${file}`; });
     const missing = [...original.code].filter((c) => !page.code.has(c) && ![...page.code].some((p) => plain(p) === plain(c)));
-    if (missing.length) problems.push(`${own}: not in it as code, but in ${file}: ${missing.slice(0, 8).map((c) => `\`${c}\``).join(', ')}${missing.length > 8 ? ` and ${missing.length - 8} more` : ''}`);
+    if (missing.length) problem`${own}: not in it as code, but in ${file}: ${missing.slice(0, 8).map((c) => say(`\`${c}\``)).join(', ')}${missing.length > 8 ? ` and ${missing.length - 8} more` : ''}`;
     // A page of a site that has a folder for each language, such as the help, is the same page in all of them.
     const samePage = (l) => plain(outside(l) ? l.split('/').filter((part) => !codes.includes(part)).join('/') : l);
-    const targets = (p) => p.links.map((l) => samePage(l.split('#')[0])).filter((l) => !codes.some((c) => l === basename(inLanguage(file, c, first)))).sort();
+    // Looked at as it is written: without its language, an address may no longer look like one.
+    const sayable = new Map();
+    const short = (l) => {
+      const page = samePage(l.split('#')[0]);
+      sayable.set(page, say(l) === l ? page : say(l));
+      return page;
+    };
+    const targets = (p) => p.links.map(short).filter((l) => !codes.some((c) => l === basename(inLanguage(file, c, first)))).sort();
     if (!same(targets(original), targets(page))) {
       const [a, b] = [targets(original), targets(page)];
-      problems.push(`${own}: other links than ${file}: ${[...a.filter((l) => !b.includes(l)).map((l) => `without ${l}`), ...b.filter((l) => !a.includes(l)).map((l) => `with ${l}`)].join(', ') || 'one of them more often'}`);
+      problem`${own}: other links than ${file}: ${[...a.filter((l) => !b.includes(l)).map((l) => `without ${sayable.get(l)}`), ...b.filter((l) => !a.includes(l)).map((l) => `with ${sayable.get(l)}`)].join(', ') || 'one of them more often'}`;
     }
-    for (const picture of page.pictures) if (!outside(picture) && plain(picture) === picture) problems.push(`${own}: ${picture} is the picture of ${file}; take one in ${languages[lang]}`);
+    for (const picture of page.pictures) if (!outside(picture) && plain(picture) === picture) problem`${own}: ${picture} is the picture of ${file}; take one in ${languages[lang]}`;
   }
 }
 
 if (problems.length) {
-  console.error(problems.join('\n'));
-  console.error(`\n${problems.length} problem${problems.length === 1 ? '' : 's'}.`);
-  process.exit(1);
-}
-console.log(`languages: ${Object.keys(documents).length} documents, each in ${Object.values(languages).join(' and ')}.`);
+  problems.forEach(complain);
+  console.log(`\n${problems.length} problem${problems.length === 1 ? '' : 's'}.`);
+  // Not process.exit: it drops what the reader has not taken yet.
+  process.exitCode = 1;
+} else console.log(`languages: ${Object.keys(documents).length} documents, each in ${Object.values(languages).join(' and ')}.`);
