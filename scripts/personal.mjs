@@ -49,20 +49,34 @@ const KINDS = [
   ['a home folder with a name', /(?:\/Users\/|\/home\/|[A-Z]:\\Users\\)([A-Za-z0-9][\w.-]*)/g, (_, name) => !HOMES.test(name)],
 ];
 
+// As a link is read: "%40" is an "@", "%20" a space, also if the "%" is written
+// as "%25" itself. Each byte by itself: decodeURIComponent stops at what is no UTF-8.
+// A space goes before a number right after a "=", where it would count as a part of
+// a longer word; in code such as "x=+1…" it does not.
+const readable = (text) => text
+  .replace(/=(?=%(?:25)*2B\d)/gi, '= ')
+  .replace(/%(?:25)*([0-9a-f]{2})/gi, (_, byte) => String.fromCharCode(parseInt(byte, 16)))
+  .replace(/(?:[?&]|&amp;)[\w.-]+=(?=[+\d])/g, '$& ');
+// Behind a "?", a "+" can be a space or itself: both are looked at.
+const query = (text) => text.replace(/\?[^\s#"'<>)]*/g, (part) => part.replace(/(?<!=)\+/g, ' '));
+const readings = (text) => new Set([text, readable(text), readable(query(text))]);
+
 /** The kinds of personal information in a text; never the information itself. `allowed` holds SHA-256 fingerprints. */
 export function personalIn(text, allowed = new Set()) {
   const found = new Set();
-  for (const [kind, pattern, counts] of KINDS) {
-    for (const match of text.matchAll(pattern)) {
-      const value = counts(match[0], match[1]);
-      if (value && !allowed.has(createHash('sha256').update(value === true ? match[0] : value).digest('hex'))) found.add(kind);
+  for (const reading of readings(text)) {
+    for (const [kind, pattern, counts] of KINDS) {
+      for (const match of reading.matchAll(pattern)) {
+        const value = counts(match[0], match[1]);
+        if (value && !allowed.has(createHash('sha256').update(value === true ? match[0] : value).digest('hex'))) found.add(kind);
+      }
     }
   }
   return [...found];
 }
 
 /** The name of a file as personalIn has to see it: a number beside a slash, a dot or a comma is none in a text, but here each part counts by itself too. */
-export const inParts = (name) => `${name}\n${name.replace(/[/.,]/g, '\n')}`;
+export const inParts = (name) => [name, ...[...readings(name)].map((one) => one.replace(/[/.,]/g, '\n'))].join('\n');
 
 /** The fingerprints of what is made up and may stand here, from .personalignore. */
 export const allowedIn = (file) => new Set(existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter((l) => /^[0-9a-f]{64}$/.test(l)) : []);
