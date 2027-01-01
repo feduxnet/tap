@@ -21,7 +21,8 @@ case "$planner" in
   meal-planner)
     class=MealPlanner; desc="family's meal planner"; port=8444; host=meals.example.org
     # The command and the list of sites decide what the server runs and reads.
-    fixed="$fixed,ai-command,recipe-sites"
+    # Ruby makes one text of the two lines: brew style allows 118 characters.
+    fixed="$fixed,"$'" \\\n      "ai-command,recipe-sites'
     # The server's own port is 8443, the holiday planner's.
     listen=" listen=:$port"
     # sbx, which runs the AI, is in Homebrew's folders: a service has no PATH
@@ -82,17 +83,20 @@ RUBY
 # caveats name it. The formula leaves the old file alone. Only the meal
 # planner 0.3.0 took it over by itself; brew.sh writes the newest release
 # alone, and that is a later one.
+# Each update runs post_install_steps again. "recursive: false": otherwise
+# Homebrew gives 0700 to every file of the settings and the data as well.
+# Homebrew knows these words from 6.0.12 on.
 cat <<RUBY
   def install
     # The release's file is the server itself, under the name of its machine.
     bin.install Dir["*"].first => "$planner"
   end
 
-  def post_install
-    [etc/"$planner", var/"$planner"].each do |folder|
-      folder.mkpath
-      folder.chmod 0700
-    end
+  post_install_steps do
+    mkdir_p "$planner", base: :etc
+    set_permissions "$planner", "0700", base: :etc, recursive: false
+    mkdir_p "$planner", base: :var
+    set_permissions "$planner", "0700", base: :var, recursive: false
   end
 
   def caveats
@@ -113,7 +117,10 @@ cat <<RUBY
 
   service do
     # What stands here cannot be changed from an app, only on this machine.
-    run [opt_bin/"$planner", "--read-only-settings", "$fixed"]$service_environment
+    run [
+      opt_bin/"$planner", "--read-only-settings",
+      "$fixed"
+    ]$service_environment
     keep_alive true
     log_path var/"log/$planner.log"
     error_log_path var/"log/$planner.log"
