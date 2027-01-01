@@ -153,19 +153,50 @@ trash ~/Library/Preferences/$id.plist
 trash ~/Library/Saved Application State/$id.savedState
 rmdir $support/$folder"
 done
+# What a formula does after installing, or what its service runs, read as
+# Homebrew reads it: as Ruby. Every other stanza is passed over.
+cat > "$t/read-formula.rb" <<'RUBY'
+class Steps
+  def mkdir_p(path, base:) = puts("mkdir_p #{base}/#{path}")
+  def set_permissions(path, mode, base:, recursive: true)
+    puts "chmod #{"-R " if recursive}#{mode} #{base}/#{path}"
+  end
+end
+class Service
+  def opt_bin = Pathname("opt_bin")
+  def run(command) = puts(command.join(" "))
+  def method_missing(*) = self
+  def respond_to_missing?(*) = true
+end
+class Formula
+  def self.post_install_steps(&) = (Steps.new.instance_eval(&) if ARGV[1] == "post_install")
+  def self.service(&) = (Service.new.instance_eval(&) if ARGV[1] == "run")
+  def self.test = nil # Ruby has one of its own
+  def self.method_missing(*) = nil
+  def self.respond_to_missing?(*) = true
+end
+require "pathname"
+load ARGV.fetch(0)
+RUBY
 hp="$t/tap/Formula/holiday-planner.rb"; mp="$t/tap/Formula/meal-planner.rb"
 usual="listen,certificate,certificate-key,insecure-http,data-folder,database,database-password"
 for x in "holiday-planner:holiday planner:$usual" "meal-planner:meal planner:$usual,ai-command,recipe-sites"; do
   IFS=: read -r planner words fixed <<< "$x"
   formula="$t/tap/Formula/$planner.rb"
   name="the $words's service starts the server itself and names what an app must not change"
-  check grep -qxF "    run [opt_bin/\"$planner\", \"--read-only-settings\", \"$fixed\"]" "$formula"
+  check test "$(ruby "$t/read-formula.rb" "$formula" run)" = "opt_bin/$planner --read-only-settings $fixed"
+  name="the $words's service has no line longer than the 118 characters that brew style allows"
+  check test "$(sed -n '/^  service do$/,/^  end$/p' "$formula" | awk '{ n++ } length > 118 { long = 1 } END { print (n > 5 && !long) }')" = 1
   name="the $words's formula writes no settings and knows no variable"
   check bash -c "! grep -qE '(HP|MP)_|\\.env|settings\\.write' '$formula'"
   name="the $words's formula names the command that takes settings from before 0.3.0 over, and the restart after it"
   check bash -c "grep -A3 'before 0\\.3\\.0' '$formula' | grep -A1 -xF '        $planner migrate' | grep -qxF '        brew services restart $planner'"
-  name="the $words's formula makes the folders of its settings and its data, for the user alone"
-  check bash -c "grep -qxF '    [etc/\"$planner\", var/\"$planner\"].each do |folder|' '$formula' && grep -qxF '      folder.chmod 0700' '$formula'"
+  # Homebrew takes what lies in a folder along, unless it is told not to.
+  name="the $words's formula makes the folders of its settings and its data, for the user alone, and leaves what is in them"
+  check test "$(ruby "$t/read-formula.rb" "$formula" post_install)" = "mkdir_p etc/$planner
+chmod 0700 etc/$planner
+mkdir_p var/$planner
+chmod 0700 var/$planner"
 done
 name="the meal planner's service finds what Homebrew installed, as sbx for the AI"
 check grep -qxF '    environment_variables PATH: std_service_path_env' "$mp"
