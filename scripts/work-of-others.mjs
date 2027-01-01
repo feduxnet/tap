@@ -25,8 +25,10 @@ import { BUILD, RULES, isOne } from './kinds.mjs';
 const REPOSITORIES = ['planner-apps-foundation', 'meal-planner', 'holiday-planner', 'meal-planner-docs', 'holiday-planner-docs', 'apps-releases', 'tap'];
 const base = process.argv[2] ?? 'origin/main';
 const run = (command, ...args) => execFileSync(command, args, { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] });
-const git = (...args) => run('git', '-c', 'core.quotePath=false', ...args);
+const git = (...args) => run('git', '--literal-pathspecs', '-c', 'core.quotePath=false', ...args);
 const rows = (text) => text.split('\n').filter(Boolean);
+// -z: without it, Git writes some names inside quotation marks.
+const namesOf = (command, ...args) => git(command, '-z', ...args).split('\0').filter(Boolean);
 // Signs that steer a terminal are taken out.
 const print = (title, list) => console.log(`\n${title}\n${list.length ? list.map((l) => `  ${l.replace(/\p{Cc}/gu, ' ')}`).join('\n') : '  nothing'}`);
 
@@ -47,8 +49,8 @@ function functions(file, patch) {
   return names.length ? [`${names.slice(0, 15).join(', ')}${names.length > 15 ? ` and ${names.length - 15} more` : ''}  (${file})`] : [];
 }
 
-const mine = new Set(rows(git('diff', '--name-only', left, 'HEAD')));
-const theirs = rows(git('diff', '--no-renames', '--name-only', left, base));
+const mine = new Set(namesOf('diff', '--name-only', left, 'HEAD'));
+const theirs = namesOf('diff', '--no-renames', '--name-only', left, base);
 console.log(`Not in your branch: ${rows(git('rev-list', `HEAD..${base}`)).length} commits of ${base}`);
 if (theirs.length) {
   print('Commits:', rows(git('log', '--no-merges', '--format=%h %s', `HEAD..${base}`)).slice(0, 40));
@@ -60,7 +62,7 @@ if (theirs.length) {
 print('Merged in the last two weeks:', rows(git('log', '--first-parent', '--since=14.days', '--format=%h %s%x09%b%x00', base).replace(/\n/g, ' ').replace(/\0\s*/g, '\n')).map((l) => l.replace('\t', ': ').slice(0, 160).trim()).slice(0, 40));
 
 // Read from main, not from your branch. Only the apps have notes.
-const notes = rows(git('ls-tree', '--name-only', base, '--', 'changes/')).filter((f) => f.endsWith('.md') && f !== 'changes/README.md');
+const notes = namesOf('ls-tree', '--name-only', base, '--', 'changes/').filter((f) => f.endsWith('.md') && f !== 'changes/README.md');
 let version = '';
 try {
   version = JSON.parse(git('show', `${base}:release.json`)).version;
