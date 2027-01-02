@@ -143,6 +143,7 @@ for x in holiday-planner:HolidayPlanner meal-planner:MealPlanner; do
   check test "$(tail -n +2 "$t/removes")" = "quit $id
 trash $support/$planner
 trash $support/$folder/app.lock
+trash $support/$folder/deleting
 trash $support/$folder/deleting.json
 trash $support/$folder/deleting.json.new
 trash $support/$folder/device
@@ -151,6 +152,7 @@ trash ~/Library/Caches/$id
 trash ~/Library/HTTPStorages/$id
 trash ~/Library/Preferences/$id.plist
 trash ~/Library/Saved Application State/$id.savedState
+trash ~/Library/Saved Application State/$id~iosmac.savedState
 rmdir $support/$folder"
 done
 # What a formula does after installing, or what its service runs, read as
