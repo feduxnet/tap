@@ -32,7 +32,10 @@ app=$(unzip -Z1 "$zip" | awk -F/ '$1 ~ /\.app$/ { print $1 }' | sort -u)
 # A server that somebody runs by hand keeps its settings and its data in
 # $folder as well: of that folder only the app's own files are named, and the
 # folder goes only if nothing else is in it.
-# deleting.json is the app's mark that it has begun to delete its data.
+# When the app deletes its data itself, it first moves it into the folder
+# deleting; deleting.json is its mark that it has begun.
+# The saved state of a window: on a real Mac its name had ~iosmac in it. The form
+# without it is named too, in case another macOS uses that one.
 support="~/Library/Application Support"
 id=net.fedux.apps.$planner
 
@@ -59,6 +62,7 @@ cask "$planner-app" do
       trash: [
         "$support/$planner",
         "$support/$folder/app.lock",
+        "$support/$folder/deleting",
         "$support/$folder/deleting.json",
         "$support/$folder/deleting.json.new",
         "$support/$folder/device",
@@ -67,6 +71,7 @@ cask "$planner-app" do
         "~/Library/HTTPStorages/$id",
         "~/Library/Preferences/$id.plist",
         "~/Library/Saved Application State/$id.savedState",
+        "~/Library/Saved Application State/$id~iosmac.savedState",
       ],
       rmdir: "$support/$folder"
 
